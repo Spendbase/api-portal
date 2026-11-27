@@ -2022,11 +2022,11 @@ export function CardsContent() {
                     <code className="bg-muted px-1 py-0.5 rounded text-xs">delivery</code> is missing. Add the delivery address and try again.
                   </li>
                   <li>
-                    <code className="bg-muted px-1 py-0.5 rounded text-xs">422</code> <code className="bg-muted px-1 py-0.5 rounded text-xs">DELIVERY_ADDRESS_INVALID</code>: a{" "}
-                    <code className="bg-muted px-1 py-0.5 rounded text-xs">delivery</code> field is too long or has characters that are not allowed.{" "}
-                    <code className="bg-muted px-1 py-0.5 rounded text-xs">message</code> names each failed field and why, e.g.{" "}
-                    <code className="bg-muted px-1 py-0.5 rounded text-xs">Validation failed: delivery.zipcode: too long</code>;
-                    there is no separate list of fields. Fix the address and try again.
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code> or <code className="bg-muted px-1 py-0.5 rounded text-xs">422</code> <code className="bg-muted px-1 py-0.5 rounded text-xs">DELIVERY_ADDRESS_INVALID</code>: the delivery address is invalid. <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code> when a required{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">delivery</code> field is missing (<code className="bg-muted px-1 py-0.5 rounded text-xs">message</code> names it, e.g.{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">delivery.city is required</code>). <code className="bg-muted px-1 py-0.5 rounded text-xs">422</code> when the issuing bank rejects specific fields, e.g. too long or with characters that are
+                    not allowed: the field details are appended to <code className="bg-muted px-1 py-0.5 rounded text-xs">message</code>, e.g.{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">Validation failed: delivery.zipcode: too long</code>; there is no separate list of fields. Fix the address and try again.
                   </li>
                   <li>
                     <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code> <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL_CARDS_NOT_ENABLED</code>:
@@ -2039,11 +2039,6 @@ export function CardsContent() {
                     raise the limit.
                   </li>
                 </ul>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  A <code className="bg-muted px-1 py-0.5 rounded text-xs">delivery</code> object with a required field missing can also be refused
-                  before these checks, with <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code> and no{" "}
-                  <code className="bg-muted px-1 py-0.5 rounded text-xs">errorCode</code>. Send every required field from the table above.
-                </p>
                 <p className="text-sm text-muted-foreground leading-relaxed">
                   <code className="bg-muted px-1 py-0.5 rounded text-xs">errorCode</code> is omitted on success and on
                   other errors. New values may be added: treat an unknown one like an error without{" "}
@@ -2061,6 +2056,12 @@ export function CardsContent() {
   "message": "delivery address is required for physical cards",
   "id": "",
   "errorCode": "DELIVERY_REQUIRED"
+}`}</ResponseBlock>
+              <ResponseBlock status="400 Bad Request">{`{
+  "code": 400,
+  "message": "delivery.city is required",
+  "id": "",
+  "errorCode": "DELIVERY_ADDRESS_INVALID"
 }`}</ResponseBlock>
               <ResponseBlock status="422 Unprocessable Entity">{`{
   "code": 422,
@@ -2126,8 +2127,9 @@ export function CardsContent() {
                 <RegionOnly region="eu">
                   <Param name="cardType" type="string">
                     <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL</code> or <code className="bg-muted px-1 py-0.5 rounded text-xs">VIRTUAL</code>: return only
-                    cards of that type. One value per request. Omit it to get all cards. Any other value returns{" "}
-                    <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code>.
+                    cards of that type. Exactly one value: anything else, including a lower-case value or a
+                    comma-separated list such as <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL,VIRTUAL</code>, returns{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code>. Omit it to get all cards.
                   </Param>
                 </RegionOnly>
               </div>
@@ -2165,8 +2167,9 @@ export function CardsContent() {
                 <RegionOnly region="eu">
                   <Param name="cardType" type="string">
                     <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL</code> or <code className="bg-muted px-1 py-0.5 rounded text-xs">VIRTUAL</code>: return only
-                    cards of that type. One value per request. Omit it to get all cards. Any other value returns{" "}
-                    <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code>.
+                    cards of that type. Exactly one value: anything else, including a lower-case value or a
+                    comma-separated list such as <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL,VIRTUAL</code>, returns{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code>. Omit it to get all cards.
                   </Param>
                 </RegionOnly>
               </div>
