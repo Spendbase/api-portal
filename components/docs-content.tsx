@@ -1967,7 +1967,7 @@ export function CardsContent() {
                   Ordering a physical card reserves the physical card issuing fee on the account. The fee is charged
                   when the card is created at the issuing bank; while the cardholder is still being verified, it stays
                   reserved. It is released if the order is refused, or cancelled before the card is created (see{" "}
-                  <a href="#terminate-card" className="underline">Terminate card</a>). If no issuing fee applies to
+                  <a href="#cancel-physical-order" className="underline">Cancelling a physical card order</a>). If no issuing fee applies to
                   your company, nothing is reserved.
                 </p>
                 <p>
@@ -2319,6 +2319,24 @@ export function CardsContent() {
                   or unlocked.
                 </p>
               </Note>
+              <div id="cancel-physical-order" className="rounded-lg border border-border bg-card p-4 space-y-2">
+                <p className="text-sm font-medium">Cancelling a physical card order</p>
+                <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+                  <li>
+                    While the card is not yet created at the issuing bank (the cardholder is still being verified, card{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">status</code> <code className="bg-muted px-1 py-0.5 rounded text-xs">NEW</code>), Terminate card cancels
+                    the order and releases the reserved issuing fee.
+                  </li>
+                  <li>
+                    Once the card is created (any other <code className="bg-muted px-1 py-0.5 rounded text-xs">status</code>), Terminate card
+                    terminates it and the issuing fee is not refunded, also while the card is being delivered.
+                  </li>
+                </ul>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  In both cases a <RegionLink href="/docs/webhooks#card-terminated">Card Terminated</RegionLink> webhook
+                  follows.
+                </p>
+              </div>
             </RegionOnly>
             <RegionOnly region="us">
               <Note>
