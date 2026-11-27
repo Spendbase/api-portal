@@ -106,7 +106,9 @@ function Param({
   )
 }
 
-const CARD_OBJECT = `{
+// EU cards also carry cardType, deliveryStatus and userPinSet (always present; deliveryStatus is null on
+// virtual cards). The US object is unchanged.
+const cardObject = (eu: boolean) => `{
   "accountFreeBalance": 12500.5,
   "accountName": "Marketing",
   "availableToSpend": 750,
@@ -117,8 +119,10 @@ const CARD_OBJECT = `{
     "logoUrl": "string"
   },
   "cardLast4": "4242",
-  "cardName": "Marketing Card",
-  "currencyISOCode": "EUR",
+  "cardName": "Marketing Card",${eu ? `
+  "cardType": "PHYSICAL",` : ""}
+  "currencyISOCode": "EUR",${eu ? `
+  "deliveryStatus": "DELIVERED",` : ""}
   "id": "string",
   "issuedAt": "string",
   "ledgerAccountId": "RVVNV0VVUgBhM2Y1ZDhjMi02ZTFiLTRmOWEtOGM3ZC0yYjRlNmY4YTFjM2Q",
@@ -149,8 +153,54 @@ const CARD_OBJECT = `{
     "spentAmount": 0,
     "type": "MONTHLY"
   },
-  "status": "DEFAULT"
+  "status": "DEFAULT"${eu ? `,
+  "userPinSet": false` : ""}
 }`
+
+const cardListExample = (eu: boolean, hasMore: boolean, totalCount: number) => `{
+  "cards": [${cardObject(eu).split("\n").map(l => "    " + l).join("\n").trimStart()}],
+  "hasMore": ${hasMore},
+  "nextCursor": "string",
+  "totalCount": ${totalCount}
+}`
+
+function EuCardFields() {
+  const code = "bg-muted px-1 py-0.5 rounded text-xs"
+  return (
+    <div className="rounded-lg border border-border bg-card p-4 space-y-4">
+      <EnumValues
+        name="cardType"
+        values={[
+          ["PHYSICAL", "A plastic card delivered to the cardholder."],
+          ["VIRTUAL", "A card without a plastic; nothing is delivered."],
+        ]}
+      />
+      <EnumValues
+        name="deliveryStatus"
+        values={[
+          ["PENDING", "The physical card is ordered but not shipped yet."],
+          ["IN_TRANSIT", "The card is on its way to the delivery address."],
+          ["DELIVERED", "The card was delivered."],
+          ["FAILED", "Delivery failed."],
+          ["RETURNED", "The card was returned to the sender."],
+          ["null", "A virtual card: there is nothing to deliver."],
+        ]}
+      />
+      <EnumValues
+        name="userPinSet"
+        values={[
+          ["false", "The card still has its original PIN."],
+          ["true", "The cardholder has set their own PIN."],
+        ]}
+      />
+      <p className="text-sm text-muted-foreground leading-relaxed">
+        <code className={code}>deliveryStatus</code> tracks the delivery of a physical card separately from its{" "}
+        <code className={code}>status</code>. The PIN itself is never part of the card object; see{" "}
+        <a href="#get-card-details" className="underline">Get card details</a>.
+      </p>
+    </div>
+  )
+}
 
 const CARD_TRANSACTION_OBJECT = `{
   "account_id": "RVVNV0VVUgBhM2Y1ZDhjMi02ZTFiLTRmOWEtOGM3ZC0yYjRlNmY4YTFjM2Q",
@@ -1723,6 +1773,13 @@ export function CardsContent() {
                 ["LIMIT_EXCEED", "Unused."],
               ]}
             />
+            <RegionOnly region="eu">
+              <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
+                A physical card&apos;s delivery is tracked in{" "}
+                <code className="bg-muted px-1 py-0.5 rounded text-xs">deliveryStatus</code> on the card, separately
+                from <code className="bg-muted px-1 py-0.5 rounded text-xs">status</code>.
+              </p>
+            </RegionOnly>
           </div>
 
           <Separator />
@@ -1888,8 +1945,21 @@ export function CardsContent() {
             <p className="text-muted-foreground leading-relaxed">
               Returns the card object with name, ID, currency, account info, etc. Fields without a
               value are omitted from the response.
+              <RegionOnly region="eu">
+                {" "}<code className="bg-muted px-1 py-0.5 rounded text-xs">cardType</code>,{" "}
+                <code className="bg-muted px-1 py-0.5 rounded text-xs">deliveryStatus</code> and{" "}
+                <code className="bg-muted px-1 py-0.5 rounded text-xs">userPinSet</code> are always present;{" "}
+                <code className="bg-muted px-1 py-0.5 rounded text-xs">deliveryStatus</code> is{" "}
+                <code className="bg-muted px-1 py-0.5 rounded text-xs">null</code> on virtual cards.
+              </RegionOnly>
             </p>
-            <ResponseBlock>{CARD_OBJECT}</ResponseBlock>
+            <RegionOnly region="eu">
+              <ResponseBlock>{cardObject(true)}</ResponseBlock>
+              <EuCardFields />
+            </RegionOnly>
+            <RegionOnly region="us">
+              <ResponseBlock>{cardObject(false)}</ResponseBlock>
+            </RegionOnly>
           </div>
 
           <Separator />
@@ -1916,12 +1986,12 @@ export function CardsContent() {
                 <Param name="limit" type="integer">Maximum number of items to return, 1–50. Defaults to 50 when omitted. Values above 50 or non-integer values return 400.</Param>
               </div>
             </div>
-            <ResponseBlock>{`{
-  "cards": [${CARD_OBJECT.split("\n").map(l => "    " + l).join("\n").trimStart()}],
-  "hasMore": true,
-  "nextCursor": "string",
-  "totalCount": 120
-}`}</ResponseBlock>
+            <RegionOnly region="eu">
+              <ResponseBlock>{cardListExample(true, true, 120)}</ResponseBlock>
+            </RegionOnly>
+            <RegionOnly region="us">
+              <ResponseBlock>{cardListExample(false, true, 120)}</ResponseBlock>
+            </RegionOnly>
           </div>
 
           <Separator />
@@ -1948,12 +2018,12 @@ export function CardsContent() {
                 <Param name="limit" type="integer">Maximum number of items to return, 1–50. Defaults to 50 when omitted. Values above 50 or non-integer values return 400.</Param>
               </div>
             </div>
-            <ResponseBlock>{`{
-  "cards": [${CARD_OBJECT.split("\n").map(l => "    " + l).join("\n").trimStart()}],
-  "hasMore": false,
-  "nextCursor": "string",
-  "totalCount": 3
-}`}</ResponseBlock>
+            <RegionOnly region="eu">
+              <ResponseBlock>{cardListExample(true, false, 3)}</ResponseBlock>
+            </RegionOnly>
+            <RegionOnly region="us">
+              <ResponseBlock>{cardListExample(false, false, 3)}</ResponseBlock>
+            </RegionOnly>
           </div>
 
           <Separator />
