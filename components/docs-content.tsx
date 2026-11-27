@@ -3346,6 +3346,7 @@ export function TransactionsContent() {
 const EU_CARD_LIFECYCLE_PAYLOAD = `{
   cardId: string;                        // Spendbase card ID
   cardName: string | null;
+  cardType: 'PHYSICAL' | 'VIRTUAL';
   panLastFour: string | null;            // null while the card is pending
   accountId: string | null;              // ledger account ID of the card's account; null while the card is pending
   holderId: string | null;               // cardholder record ID
@@ -3461,7 +3462,10 @@ function EuWebhookEvents() {
         <p className="text-muted-foreground leading-relaxed">
           Card Created, Card Blocked, Card Unblocked and Card Terminated share one payload. It matches the US card
           payload, plus <code className={code}>reason</code> and the deprecated snake_case keys. Values that are not known are sent as <code className={code}>null</code>, never as an empty string. An event
-          is sent only when the card status actually changes, so repeating a lock on a locked card sends nothing.
+          is sent only when the card status actually changes, so repeating a lock on a locked card sends nothing.{" "}
+          <code className={code}>cardType</code> (<code className={code}>PHYSICAL</code> or{" "}
+          <code className={code}>VIRTUAL</code>) is sent on all four events. Delivery of a physical card is reported
+          by <a href="#card-delivery" className="underline">Card Delivery</a>, not by these events.
         </p>
         <ResponseBlock status="Payload">{EU_CARD_LIFECYCLE_PAYLOAD}</ResponseBlock>
         <EuCardLifecycleValues />
@@ -3495,6 +3499,7 @@ function EuWebhookEvents() {
         <ResponseBlock status="Example">{`{
   "cardId": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
   "cardName": "Marketing Card",
+  "cardType": "VIRTUAL",
   "panLastFour": "4242",
   "accountId": "RVVNV0VVUgBhM2Y1ZDhjMi02ZTFiLTRmOWEtOGM3ZC0yYjRlNmY4YTFjM2Q",
   "holderId": "0d1e2f3a-4b5c-4d6e-8f7a-9b0c1d2e3f4a",
@@ -3528,6 +3533,7 @@ function EuWebhookEvents() {
         <ResponseBlock status="Example">{`{
   "cardId": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
   "cardName": "Marketing Card",
+  "cardType": "VIRTUAL",
   "panLastFour": "4242",
   "accountId": "RVVNV0VVUgBhM2Y1ZDhjMi02ZTFiLTRmOWEtOGM3ZC0yYjRlNmY4YTFjM2Q",
   "holderId": "0d1e2f3a-4b5c-4d6e-8f7a-9b0c1d2e3f4a",
