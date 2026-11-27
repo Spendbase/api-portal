@@ -16,6 +16,70 @@ export default function VersioningPage() {
         </div>
 
         <RegionOnly region="eu">
+          <div id="2026-11-27" />
+          <section id="eu-physical-cards" className="space-y-4">
+            <h2 className="text-2xl font-semibold">EU only: Physical cards</h2>
+            <p className="text-muted-foreground">Version date: 2026-11-27</p>
+            <p className="text-muted-foreground leading-relaxed">
+              These changes apply to EU accounts only. The US Cards API and US webhooks are not affected.
+            </p>
+            <div className="space-y-3">
+              <div className="rounded-lg border border-border bg-card p-4 space-y-2">
+                <p className="font-semibold text-sm">Cards</p>
+                <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+                  <li>
+                    <RegionLink href="/docs/cards#create-card">Create card</RegionLink> orders a physical card with{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded">cardType</code> <code className="bg-muted px-1 py-0.5 rounded">PHYSICAL</code> and a <code className="bg-muted px-1 py-0.5 rounded">delivery</code> address. Only the exact upper-case value <code className="bg-muted px-1 py-0.5 rounded">PHYSICAL</code> orders a physical
+                    card; any other value still issues a virtual card. The physical card issuing fee is reserved at
+                    order and charged when the card is created.
+                  </li>
+                  <li>
+                    New <code className="bg-muted px-1 py-0.5 rounded">errorCode</code> values on Create card: <code className="bg-muted px-1 py-0.5 rounded">DELIVERY_REQUIRED</code>, <code className="bg-muted px-1 py-0.5 rounded">DELIVERY_ADDRESS_INVALID</code>, <code className="bg-muted px-1 py-0.5 rounded">PHYSICAL_CARDS_NOT_ENABLED</code> and <code className="bg-muted px-1 py-0.5 rounded">PHYSICAL_CARD_LIMIT_REACHED</code>.{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded">INSUFFICIENT_FUNDS_FOR_ISSUING_FEE</code> now also covers the physical card fee.
+                  </li>
+                  <li>
+                    <RegionLink href="/docs/cards#cancel-physical-order">Cancelling a physical card order</RegionLink>{" "}
+                    with Terminate card: the fee is released only while the card is not yet created at the issuing
+                    bank.
+                  </li>
+                  <li>
+                    The <RegionLink href="/docs/cards#get-card">card object</RegionLink> always carries <code className="bg-muted px-1 py-0.5 rounded">cardType</code>,{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded">deliveryStatus</code> (<code className="bg-muted px-1 py-0.5 rounded">null</code> on virtual cards) and <code className="bg-muted px-1 py-0.5 rounded">userPinSet</code>.
+                  </li>
+                  <li>
+                    <RegionLink href="/docs/cards#get-card-details">Get card details</RegionLink> returns <code className="bg-muted px-1 py-0.5 rounded">pin</code> for
+                    a delivered physical card, and the{" "}
+                    <RegionLink href="/docs/cards#get-card-frame">card frame</RegionLink> JSON includes it for your
+                    app to render.
+                  </li>
+                  <li>
+                    <RegionLink href="/docs/cards#get-all-cards">Get all cards</RegionLink> and{" "}
+                    <RegionLink href="/docs/cards#get-account-cards">Get account cards</RegionLink> accept a{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded">cardType</code> filter.
+                  </li>
+                  <li>
+                    New paths <code className="bg-muted px-1 py-0.5 rounded">/cards/lock-card/:id</code>, <code className="bg-muted px-1 py-0.5 rounded">/cards/unlock-card/:id</code>, <code className="bg-muted px-1 py-0.5 rounded">/cards/terminate-card/:id</code> and <code className="bg-muted px-1 py-0.5 rounded">/cards/set-card-limit/:id</code>. The <code className="bg-muted px-1 py-0.5 rounded">*-virtual-card</code> paths still work and are deprecated.
+                  </li>
+                </ul>
+              </div>
+              <div className="rounded-lg border border-border bg-card p-4 space-y-2">
+                <p className="font-semibold text-sm">Webhooks</p>
+                <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+                  <li>
+                    New <RegionLink href="/docs/webhooks#card-delivery">Card Delivery</RegionLink> event in the{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded">Card</code> group, with <code className="bg-muted px-1 py-0.5 rounded">eventTime</code>: one per delivery event of a physical card.
+                  </li>
+                  <li>
+                    <RegionLink href="/docs/webhooks#eu-card-lifecycle">Card lifecycle events</RegionLink> carry{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded">cardType</code>.
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <Separator />
+
           <div id="2026-11-26" />
           <section id="eu-wallet-tokens" className="space-y-4">
             <h2 className="text-2xl font-semibold">EU only: Wallet tokens, how the card was used</h2>
