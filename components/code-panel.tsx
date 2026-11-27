@@ -263,6 +263,22 @@ const EXAMPLES: { title: string; section: Section; code: string; region?: Region
   {
     title: "Get All Cards",
     section: "cards",
+    region: "eu",
+    code: `curl --cert client.crt --key client.key \\
+  -H "X-Api-Key: $API_KEY" \\
+  -H "X-Signature: $SIGNATURE" \\
+  -H "X-Timestamp: $TIMESTAMP" \\
+  -H "X-Nonce: $NONCE" \\
+  -G \\
+  -d "cursor=$CURSOR" \\
+  -d "limit=20" \\
+  -d "cardType=PHYSICAL" \\
+  $BASE_URL/cards/cards`,
+  },
+  {
+    title: "Get All Cards",
+    section: "cards",
+    region: "us",
     code: `curl --cert client.crt --key client.key \\
   -H "X-Api-Key: $API_KEY" \\
   -H "X-Signature: $SIGNATURE" \\
@@ -276,6 +292,22 @@ const EXAMPLES: { title: string; section: Section; code: string; region?: Region
   {
     title: "Get Account Cards",
     section: "cards",
+    region: "eu",
+    code: `curl --cert client.crt --key client.key \\
+  -H "X-Api-Key: $API_KEY" \\
+  -H "X-Signature: $SIGNATURE" \\
+  -H "X-Timestamp: $TIMESTAMP" \\
+  -H "X-Nonce: $NONCE" \\
+  -G \\
+  -d "cursor=$CURSOR" \\
+  -d "limit=20" \\
+  -d "cardType=PHYSICAL" \\
+  $BASE_URL/cards/account-cards/$LEDGER_ACCOUNT_ID`,
+  },
+  {
+    title: "Get Account Cards",
+    section: "cards",
+    region: "us",
     code: `curl --cert client.crt --key client.key \\
   -H "X-Api-Key: $API_KEY" \\
   -H "X-Signature: $SIGNATURE" \\

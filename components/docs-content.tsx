@@ -2123,6 +2123,13 @@ export function CardsContent() {
               <div className="space-y-2">
                 <Param name="cursor" type="string">Cursor returned by the previous page (<code className="bg-muted px-1 rounded text-xs">nextCursor</code>). Max 512 characters, no control characters.</Param>
                 <Param name="limit" type="integer">Maximum number of items to return, 1–50. Defaults to 50 when omitted. Values above 50 or non-integer values return 400.</Param>
+                <RegionOnly region="eu">
+                  <Param name="cardType" type="string">
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL</code> or <code className="bg-muted px-1 py-0.5 rounded text-xs">VIRTUAL</code>: return only
+                    cards of that type. One value per request. Omit it to get all cards. Any other value returns{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code>.
+                  </Param>
+                </RegionOnly>
               </div>
             </div>
             <RegionOnly region="eu">
@@ -2155,6 +2162,13 @@ export function CardsContent() {
               <div className="space-y-2">
                 <Param name="cursor" type="string">Cursor returned by the previous page (<code className="bg-muted px-1 rounded text-xs">nextCursor</code>). Max 512 characters, no control characters.</Param>
                 <Param name="limit" type="integer">Maximum number of items to return, 1–50. Defaults to 50 when omitted. Values above 50 or non-integer values return 400.</Param>
+                <RegionOnly region="eu">
+                  <Param name="cardType" type="string">
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL</code> or <code className="bg-muted px-1 py-0.5 rounded text-xs">VIRTUAL</code>: return only
+                    cards of that type. One value per request. Omit it to get all cards. Any other value returns{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code>.
+                  </Param>
+                </RegionOnly>
               </div>
             </div>
             <RegionOnly region="eu">
