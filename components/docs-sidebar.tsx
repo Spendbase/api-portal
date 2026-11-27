@@ -102,6 +102,7 @@ export const DOCS_SECTIONS: { title: string; path: string; items: DocsItem[] }[]
       { label: "Card OTP", id: "card-otp", region: "eu" },
       { label: "Card OTP Failed", id: "card-otp-failed", region: "eu" },
       { label: "Card Token", id: "card-token", region: "eu" },
+      { label: "Card Delivery", id: "card-delivery", region: "eu" },
       { label: "Card Decline", id: "card-decline" },
       { label: "Card Reversal", id: "card-reversal" },
       { label: "Card Refund", id: "card-refund" },

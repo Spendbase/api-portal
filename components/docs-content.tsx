@@ -3418,7 +3418,8 @@ function EuWebhookEvents() {
         <h2 className="text-2xl font-semibold">Delivery</h2>
         <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground leading-relaxed">
           <li>
-            Card events belong to the <code className={code}>Card</code> group, Internal Transfer to the{" "}
+            Card events (including Card Delivery) belong to the <code className={code}>Card</code> group, Internal
+            Transfer to the{" "}
             <code className={code}>bank</code> group, Decline Fee events to the{" "}
             <code className={code}>DeclineFee</code> group, Chargeback events to the{" "}
             <code className={code}>Chargeback</code> group. The event is identified by the{" "}
@@ -3445,6 +3446,8 @@ function EuWebhookEvents() {
             <code className={code}>timestamp</code> is when the webhook was created (UTC, RFC 3339, e.g.{" "}
             <code className={code}>2026-10-07T12:34:56Z</code>), not when the transaction happened. On card transaction
             events, <code className={code}>transactionTime</code> is when the transaction happened at the card network.
+            On Card Delivery, <code className={code}>eventTime</code> is when the delivery event happened, in the same
+            format.
           </li>
           <li>
             <code className={code}>cardId</code> / <code className={code}>card_id</code> is the Spendbase card ID returned
@@ -3877,6 +3880,67 @@ function EuWebhookEvents() {
             ]}
           />
         </div>
+      </div>
+
+      <Separator />
+
+      {/* Card Delivery */}
+      <div id="card-delivery" className="space-y-4">
+        <h2 className="text-2xl font-semibold">Card Delivery</h2>
+        <p className="text-muted-foreground leading-relaxed">
+          Fired for every delivery event Spendbase processes for a physical card, from the order (
+          <code className={code}>PENDING</code>) to the final <code className={code}>DELIVERED</code>,{" "}
+          <code className={code}>FAILED</code> or <code className={code}>RETURNED</code>. The same{" "}
+          <code className={code}>deliveryStatus</code> can arrive more than once, e.g. for two transit scans. Not sent
+          for virtual cards. The payload has no tracking number, carrier or expected delivery date.
+        </p>
+        <Note warning>
+          <p>
+            Delivery events can arrive late, more than once and out of order. Drop events whose{" "}
+            <code className={code}>eventId</code> you have already processed, order the rest by{" "}
+            <code className={code}>eventTime</code>, and before acting on a status, check{" "}
+            <code className={code}>deliveryStatus</code> on the card with{" "}
+            <RegionLink href="/docs/cards#get-card">Get card</RegionLink>. A missed event is not resent; the card
+            always has the latest status.
+          </p>
+        </Note>
+        <WebhookHeaders group="Card" type="CardDelivery" />
+        <ResponseBlock status="Payload">{`{
+  cardId: string;                // Spendbase card ID
+  cardType: string;              // always "PHYSICAL"
+  deliveryStatus: string;        // status after this event; see values below
+  previousStatus: string | null; // status before this event; null on the card's first delivery event
+  holderId: string | null;       // cardholder record ID, as in card lifecycle events
+  accountId: string | null;      // ledger account ID of the card's account
+  panLastFour: string | null;
+  eventTime: string | null;      // when the delivery event happened; UTC RFC 3339; null if unknown
+  timestamp: string;             // when the webhook was created; UTC RFC 3339
+  eventId: string;               // unique per event, same on every redelivery; see Delivery
+}`}</ResponseBlock>
+        <div className="rounded-lg border border-border bg-card p-4">
+          <EnumValues
+            name="deliveryStatus / previousStatus"
+            values={[
+              ["PENDING", "Ordered, not shipped yet."],
+              ["IN_TRANSIT", "On its way to the delivery address."],
+              ["DELIVERED", "Delivered to the cardholder. The original PIN can now be read with Get card details or Get card frame."],
+              ["FAILED", "Delivery failed. Terminate the card and order a new one."],
+              ["RETURNED", "Returned to the sender. Terminate the card and order a new one."],
+            ]}
+          />
+        </div>
+        <ResponseBlock status="Example">{`{
+  "cardId": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+  "cardType": "PHYSICAL",
+  "deliveryStatus": "DELIVERED",
+  "previousStatus": "IN_TRANSIT",
+  "holderId": "0d1e2f3a-4b5c-4d6e-8f7a-9b0c1d2e3f4a",
+  "accountId": "RVVNV0VVUgBhM2Y1ZDhjMi02ZTFiLTRmOWEtOGM3ZC0yYjRlNmY4YTFjM2Q",
+  "panLastFour": "4242",
+  "eventTime": "2026-12-03T09:15:00Z",
+  "timestamp": "2026-12-03T09:15:04Z",
+  "eventId": "2b7d4c1e-9a3f-5e6d-8c7b-1a2b3c4d5e6f"
+}`}</ResponseBlock>
       </div>
 
       <Separator />
