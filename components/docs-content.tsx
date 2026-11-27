@@ -814,6 +814,12 @@ export function QuickStartContent() {
                   returned by Add cardholder
                 </li>
               </ul>
+              <p>
+                For a physical card, also pass <code className={code}>cardType</code>{" "}
+                <code className={code}>PHYSICAL</code> (exactly, in upper case) and a{" "}
+                <code className={code}>delivery</code> address; see{" "}
+                <RegionLink href="/docs/cards#create-card">Create card</RegionLink>.
+              </p>
             </QuickStartStep>
           </RegionOnly>
           <RegionOnly region="us">
@@ -1844,6 +1850,69 @@ export function CardsContent() {
                     a past date or a value that is not RFC 3339 returns <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code>.
                     When omitted, the card gets the default validity period.
                   </Param>
+                  <Param name="cardType" type="string">
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL</code> orders a physical card that is delivered to the
+                    cardholder. Omit it for a virtual card.
+                  </Param>
+                  <Note warning>
+                    <p>
+                      Only the exact value <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL</code> (upper case) orders a physical
+                      card. Any other value, including <code className="bg-muted px-1 py-0.5 rounded text-xs">physical</code> or{" "}
+                      <code className="bg-muted px-1 py-0.5 rounded text-xs">Physical</code>, is not rejected: the card is issued as a{" "}
+                      <span className="font-medium">virtual</span> card, and no delivery or issuing fee for a physical
+                      card applies. Check <code className="bg-muted px-1 py-0.5 rounded text-xs">cardType</code> on the created card with{" "}
+                      <a href="#get-card" className="underline">Get card</a>.
+                    </p>
+                  </Note>
+                  <Param name="delivery" type="object">
+                    Delivery address of the physical card. Required when{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">cardType</code> is <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL</code>; ignored for a
+                    virtual card.
+                    <div className="mt-3 overflow-x-auto">
+                      <table className="w-full text-xs">
+                        <thead>
+                          <tr className="border-b border-border text-left">
+                            <th className="py-1.5 pr-3 font-medium">Field</th>
+                            <th className="py-1.5 pr-3 font-medium">Required</th>
+                            <th className="py-1.5 pr-3 font-medium">Max length</th>
+                            <th className="py-1.5 font-medium">Allowed characters</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {[
+                            ["addressLine1", "yes", "100", "Latin letters, digits, spaces and , . / ' -"],
+                            ["addressLine2", "no", "100", "Same as addressLine1"],
+                            ["city", "yes", "50", "Latin letters, digits, spaces and . ' -"],
+                            ["state", "no", "50", "Same as city"],
+                            ["zipcode", "yes", "9", "Latin letters, digits, spaces and -"],
+                            ["countryIsoCode", "yes", "2", "ISO 3166-1 alpha-2 country code, e.g. GB"],
+                          ].map(([field, required, max, chars]) => (
+                            <tr key={field} className="border-b border-border last:border-0 align-top">
+                              <td className="py-1.5 pr-3">
+                                <code className="font-mono text-primary">{field}</code>
+                              </td>
+                              <td className="py-1.5 pr-3">{required}</td>
+                              <td className="py-1.5 pr-3">{max}</td>
+                              <td className="py-1.5">{chars}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p className="mt-2">
+                      Accented letters are converted to plain Latin letters (e.g. <code className="bg-muted px-1 py-0.5 rounded text-xs">é</code> to{" "}
+                      <code className="bg-muted px-1 py-0.5 rounded text-xs">e</code>), as for cardholder names.
+                    </p>
+                  </Param>
+                  <Note>
+                    <p>
+                      The field names differ from the <code className="bg-muted px-1 py-0.5 rounded text-xs">address</code> of{" "}
+                      <a href="#add-cardholder" className="underline">Add cardholder</a>: here they are{" "}
+                      <code className="bg-muted px-1 py-0.5 rounded text-xs">zipcode</code>, <code className="bg-muted px-1 py-0.5 rounded text-xs">countryIsoCode</code> and{" "}
+                      <code className="bg-muted px-1 py-0.5 rounded text-xs">state</code>, not <code className="bg-muted px-1 py-0.5 rounded text-xs">postalCode</code>,{" "}
+                      <code className="bg-muted px-1 py-0.5 rounded text-xs">countryISOCode</code> and <code className="bg-muted px-1 py-0.5 rounded text-xs">region</code>.
+                    </p>
+                  </Note>
                 </RegionOnly>
               </div>
             </div>
@@ -1857,6 +1926,19 @@ export function CardsContent() {
     "amount": 1000
   },
   "expirationDate": "2028-12-31T23:59:59Z"
+}`}</ResponseBlock>
+              <ResponseBlock status="Request body (physical)">{`{
+  "accountId": "RVVNV0VVUgBhM2Y1ZDhjMi02ZTFiLTRmOWEtOGM3ZC0yYjRlNmY4YTFjM2Q",
+  "cardName": "Office Card",
+  "spendbaseUserId": "6512bd43-d9ca-4f1e-8c2b-3d4e5f6a7b8c",
+  "cardType": "PHYSICAL",
+  "delivery": {
+    "addressLine1": "221B Baker Street",
+    "addressLine2": "Flat 2",
+    "city": "London",
+    "zipcode": "NW1 6XE",
+    "countryIsoCode": "GB"
+  }
 }`}</ResponseBlock>
             </RegionOnly>
             <RegionOnly region="us">
@@ -1879,6 +1961,23 @@ export function CardsContent() {
                 <p>
                   If the cardholder is not approved yet, the card is created with status <code className="bg-muted px-1 py-0.5 rounded text-xs">NEW</code> and has no
                   card number until the cardholder passes verification.
+                </p>
+                <p className="font-medium text-foreground">Physical cards</p>
+                <p>
+                  Ordering a physical card reserves the physical card issuing fee on the account. The fee is charged
+                  when the card is created at the issuing bank; while the cardholder is still being verified, it stays
+                  reserved. It is released if the order is refused, or cancelled before the card is created (see{" "}
+                  <a href="#terminate-card" className="underline">Terminate card</a>). If no issuing fee applies to
+                  your company, nothing is reserved.
+                </p>
+                <p>
+                  A company can have up to 50 physical cards by default. This limit is separate from the card limit
+                  above and can be changed for your company by Spendbase.
+                </p>
+                <p>
+                  Follow the delivery with{" "}
+                  <RegionLink href="/docs/webhooks#card-delivery">Card Delivery</RegionLink> webhooks, or read{" "}
+                  <code className="bg-muted px-1 py-0.5 rounded text-xs">deliveryStatus</code> on the card.
                 </p>
               </Note>
             </RegionOnly>
@@ -1914,9 +2013,37 @@ export function CardsContent() {
                   <li>
                     <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code>{" "}
                     <code className="bg-muted px-1 py-0.5 rounded text-xs">INSUFFICIENT_FUNDS_FOR_ISSUING_FEE</code>: the
-                    account cannot cover the card issuing fee. Top up the account and try again.
+                    account cannot cover the card issuing fee, including the fee for a physical card. Top up the
+                    account and try again.
+                  </li>
+                  <li>
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code> <code className="bg-muted px-1 py-0.5 rounded text-xs">DELIVERY_REQUIRED</code>:{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">cardType</code> is <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL</code> but{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">delivery</code> is missing. Add the delivery address and try again.
+                  </li>
+                  <li>
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">422</code> <code className="bg-muted px-1 py-0.5 rounded text-xs">DELIVERY_ADDRESS_INVALID</code>: a{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">delivery</code> field is too long or has characters that are not allowed.{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">message</code> names each failed field and why, e.g.{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">Validation failed: delivery.zipcode: too long</code>;
+                    there is no separate list of fields. Fix the address and try again.
+                  </li>
+                  <li>
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code> <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL_CARDS_NOT_ENABLED</code>:
+                    physical cards are not available for your company or for the account&apos;s currency. Contact
+                    support.
+                  </li>
+                  <li>
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code> <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL_CARD_LIMIT_REACHED</code>: the
+                    company has reached its physical card limit. Virtual cards can still be issued. Contact support to
+                    raise the limit.
                   </li>
                 </ul>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  A <code className="bg-muted px-1 py-0.5 rounded text-xs">delivery</code> object with a required field missing can also be refused
+                  before these checks, with <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code> and no{" "}
+                  <code className="bg-muted px-1 py-0.5 rounded text-xs">errorCode</code>. Send every required field from the table above.
+                </p>
                 <p className="text-sm text-muted-foreground leading-relaxed">
                   <code className="bg-muted px-1 py-0.5 rounded text-xs">errorCode</code> is omitted on success and on
                   other errors. New values may be added: treat an unknown one like an error without{" "}
@@ -1928,6 +2055,18 @@ export function CardsContent() {
   "message": "Card issuing is suspended for your company. Contact support.",
   "id": "",
   "errorCode": "CARD_ISSUING_SUSPENDED"
+}`}</ResponseBlock>
+              <ResponseBlock status="400 Bad Request">{`{
+  "code": 400,
+  "message": "delivery address is required for physical cards",
+  "id": "",
+  "errorCode": "DELIVERY_REQUIRED"
+}`}</ResponseBlock>
+              <ResponseBlock status="422 Unprocessable Entity">{`{
+  "code": 422,
+  "message": "Validation failed: delivery.zipcode: too long",
+  "id": "",
+  "errorCode": "DELIVERY_ADDRESS_INVALID"
 }`}</ResponseBlock>
             </RegionOnly>
           </div>

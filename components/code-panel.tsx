@@ -213,6 +213,27 @@ const EXAMPLES: { title: string; section: Section; code: string; region?: Region
   $BASE_URL/cards/card`,
   },
   {
+    // EU: only the exact upper-case PHYSICAL orders a physical card; anything else issues a virtual one
+    title: "Create Physical Card",
+    section: "cards",
+    region: "eu",
+    code: `curl -X POST --cert client.crt --key client.key \\
+  -H "X-Api-Key: $API_KEY" \\
+  -H "X-Signature: $SIGNATURE" \\
+  -H "X-Timestamp: $TIMESTAMP" \\
+  -H "X-Nonce: $NONCE" \\
+  -H "Content-Type: application/json" \\
+  -d '{"accountId": "$ACCOUNT_ID",
+       "cardName": "Office Card",
+       "spendbaseUserId": "$CARDHOLDER_ID",
+       "cardType": "PHYSICAL",
+       "delivery": {"addressLine1": "221B Baker Street",
+                    "city": "London",
+                    "zipcode": "NW1 6XE",
+                    "countryIsoCode": "GB"}}' \\
+  $BASE_URL/cards/card`,
+  },
+  {
     // US: the cardholder is identified by the email the Spendbase account was created with
     title: "Create Card",
     section: "cards",
