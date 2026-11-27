@@ -2194,11 +2194,48 @@ export function CardsContent() {
                   A card with status <code className="bg-muted px-1 py-0.5 rounded text-xs">NEW</code> returns empty card number, CVV and expiry.
                 </p>
               </RegionOnly>
+              <RegionOnly region="eu">
+                <p>
+                  <code className="bg-muted px-1 py-0.5 rounded text-xs">pin</code> is returned only for a physical card that is delivered (
+                  <code className="bg-muted px-1 py-0.5 rounded text-xs">deliveryStatus</code> <code className="bg-muted px-1 py-0.5 rounded text-xs">DELIVERED</code>) and not
+                  terminated, cancelled or expired. It is omitted for virtual cards and for physical cards not delivered
+                  yet. While <code className="bg-muted px-1 py-0.5 rounded text-xs">userPinSet</code> is <code className="bg-muted px-1 py-0.5 rounded text-xs">false</code>, it is the
+                  original PIN the card was issued with.
+                </p>
+              </RegionOnly>
               <RegionOnly region="us">
                 <p>A terminated card returns an empty card number and CVV.</p>
               </RegionOnly>
             </Note>
-            <ResponseBlock>{`{
+            <RegionOnly region="eu">
+              <Note warning>
+                <p>
+                  Show the PIN only to the cardholder. Never store or log it. Every read of a card&apos;s PIN is
+                  recorded in Spendbase&apos;s audit log.
+                </p>
+              </Note>
+              <ResponseBlock>{`{
+  "billingAddress": {
+    "city": "string",
+    "line1": "string",
+    "state": "string",
+    "zip": "string"
+  },
+  "cardNumber": "string",
+  "cardOwner": "string",
+  "cardType": "PHYSICAL",
+  "cvv": "string",
+  "deliveryStatus": "DELIVERED",
+  "expirationMonth": "string",
+  "expirationYear": "string",
+  "id": "string",
+  "issuedAt": "string",
+  "pin": "1234",
+  "userPinSet": false
+}`}</ResponseBlock>
+            </RegionOnly>
+            <RegionOnly region="us">
+              <ResponseBlock>{`{
   "billingAddress": {
     "city": "string",
     "line1": "string",
@@ -2213,6 +2250,7 @@ export function CardsContent() {
   "id": "string",
   "issuedAt": "string"
 }`}</ResponseBlock>
+            </RegionOnly>
           </div>
 
           <Separator />
@@ -2230,6 +2268,16 @@ export function CardsContent() {
               expires 1 minute after it is issued. Use it to display card details in an iframe without handling
               sensitive data directly. Does not require PCI DSS compliance.
             </p>
+            <RegionOnly region="eu">
+              <Note>
+                <p>
+                  The URL returns the card details as JSON; your app renders the fields for the cardholder. For a
+                  delivered physical card the JSON also contains <code className="bg-muted px-1 py-0.5 rounded text-xs">pin</code>, under the same
+                  conditions as in <a href="#get-card-details" className="underline">Get card details</a>. Render it to
+                  the cardholder only; never store or log it.
+                </p>
+              </Note>
+            </RegionOnly>
             <ResponseBlock>{`{
   "url": "string",
   "expiresAt": "2025-01-15T10:31:00Z"
