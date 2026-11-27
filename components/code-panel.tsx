@@ -343,6 +343,18 @@ curl --cert client.crt --key client.key \\
   {
     title: "Lock Card",
     section: "cards",
+    region: "eu",
+    code: `curl -X PUT --cert client.crt --key client.key \\
+  -H "X-Api-Key: $API_KEY" \\
+  -H "X-Signature: $SIGNATURE" \\
+  -H "X-Timestamp: $TIMESTAMP" \\
+  -H "X-Nonce: $NONCE" \\
+  $BASE_URL/cards/lock-card/$CARD_ID`,
+  },
+  {
+    title: "Lock Card",
+    section: "cards",
+    region: "us",
     code: `curl -X PUT --cert client.crt --key client.key \\
   -H "X-Api-Key: $API_KEY" \\
   -H "X-Signature: $SIGNATURE" \\
@@ -353,6 +365,18 @@ curl --cert client.crt --key client.key \\
   {
     title: "Unlock Card",
     section: "cards",
+    region: "eu",
+    code: `curl -X PUT --cert client.crt --key client.key \\
+  -H "X-Api-Key: $API_KEY" \\
+  -H "X-Signature: $SIGNATURE" \\
+  -H "X-Timestamp: $TIMESTAMP" \\
+  -H "X-Nonce: $NONCE" \\
+  $BASE_URL/cards/unlock-card/$CARD_ID`,
+  },
+  {
+    title: "Unlock Card",
+    section: "cards",
+    region: "us",
     code: `curl -X PUT --cert client.crt --key client.key \\
   -H "X-Api-Key: $API_KEY" \\
   -H "X-Signature: $SIGNATURE" \\
@@ -363,6 +387,18 @@ curl --cert client.crt --key client.key \\
   {
     title: "Terminate Card",
     section: "cards",
+    region: "eu",
+    code: `curl -X PUT --cert client.crt --key client.key \\
+  -H "X-Api-Key: $API_KEY" \\
+  -H "X-Signature: $SIGNATURE" \\
+  -H "X-Timestamp: $TIMESTAMP" \\
+  -H "X-Nonce: $NONCE" \\
+  $BASE_URL/cards/terminate-card/$CARD_ID`,
+  },
+  {
+    title: "Terminate Card",
+    section: "cards",
+    region: "us",
     code: `curl -X PUT --cert client.crt --key client.key \\
   -H "X-Api-Key: $API_KEY" \\
   -H "X-Signature: $SIGNATURE" \\
@@ -373,6 +409,20 @@ curl --cert client.crt --key client.key \\
   {
     title: "Set Card Limit",
     section: "cards",
+    region: "eu",
+    code: `curl -X PUT --cert client.crt --key client.key \\
+  -H "X-Api-Key: $API_KEY" \\
+  -H "X-Signature: $SIGNATURE" \\
+  -H "X-Timestamp: $TIMESTAMP" \\
+  -H "X-Nonce: $NONCE" \\
+  -H "Content-Type: application/json" \\
+  -d '{"amount": 1000, "type": "DAILY"}' \\
+  $BASE_URL/cards/set-card-limit/$CARD_ID`,
+  },
+  {
+    title: "Set Card Limit",
+    section: "cards",
+    region: "us",
     code: `curl -X PUT --cert client.crt --key client.key \\
   -H "X-Api-Key: $API_KEY" \\
   -H "X-Signature: $SIGNATURE" \\

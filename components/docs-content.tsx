@@ -2304,9 +2304,23 @@ export function CardsContent() {
           <div id="lock-card" className="space-y-4">
             <div className="flex items-center gap-3 flex-wrap">
               <PutBadge />
-              <code className="text-sm font-mono">/cards/lock-virtual-card/:id</code>
+              <RegionOnly region="eu">
+                <code className="text-sm font-mono">/cards/lock-card/:id</code>
+              </RegionOnly>
+              <RegionOnly region="us">
+                <code className="text-sm font-mono">/cards/lock-virtual-card/:id</code>
+              </RegionOnly>
             </div>
             <ScopeBadge scope="cardsWrite" />
+            <RegionOnly region="eu">
+              <Note>
+                <p>
+                  Works for virtual and physical cards. The old path{" "}
+                  <code className="bg-muted px-1 py-0.5 rounded text-xs">PUT /cards/lock-virtual-card/:id</code> still works the same way but is deprecated:
+                  switch to <code className="bg-muted px-1 py-0.5 rounded text-xs">/cards/lock-card/:id</code>.
+                </p>
+              </Note>
+            </RegionOnly>
             <h2 className="text-2xl font-semibold">Lock card</h2>
             <p className="text-muted-foreground leading-relaxed">
               No required body. Responds with a success message if the card status was changed.
@@ -2336,9 +2350,23 @@ export function CardsContent() {
           <div id="unlock-card" className="space-y-4">
             <div className="flex items-center gap-3 flex-wrap">
               <PutBadge />
-              <code className="text-sm font-mono">/cards/unlock-virtual-card/:id</code>
+              <RegionOnly region="eu">
+                <code className="text-sm font-mono">/cards/unlock-card/:id</code>
+              </RegionOnly>
+              <RegionOnly region="us">
+                <code className="text-sm font-mono">/cards/unlock-virtual-card/:id</code>
+              </RegionOnly>
             </div>
             <ScopeBadge scope="cardsWrite" />
+            <RegionOnly region="eu">
+              <Note>
+                <p>
+                  Works for virtual and physical cards. The old path{" "}
+                  <code className="bg-muted px-1 py-0.5 rounded text-xs">PUT /cards/unlock-virtual-card/:id</code> still works the same way but is deprecated:
+                  switch to <code className="bg-muted px-1 py-0.5 rounded text-xs">/cards/unlock-card/:id</code>.
+                </p>
+              </Note>
+            </RegionOnly>
             <h2 className="text-2xl font-semibold">Unlock card</h2>
             <p className="text-muted-foreground leading-relaxed">
               No required body. Responds with a success message if the card status was changed.
@@ -2367,9 +2395,23 @@ export function CardsContent() {
           <div id="terminate-card" className="space-y-4">
             <div className="flex items-center gap-3 flex-wrap">
               <PutBadge />
-              <code className="text-sm font-mono">/cards/terminate-virtual-card/:id</code>
+              <RegionOnly region="eu">
+                <code className="text-sm font-mono">/cards/terminate-card/:id</code>
+              </RegionOnly>
+              <RegionOnly region="us">
+                <code className="text-sm font-mono">/cards/terminate-virtual-card/:id</code>
+              </RegionOnly>
             </div>
             <ScopeBadge scope="cardsWrite" />
+            <RegionOnly region="eu">
+              <Note>
+                <p>
+                  Works for virtual and physical cards. The old path{" "}
+                  <code className="bg-muted px-1 py-0.5 rounded text-xs">PUT /cards/terminate-virtual-card/:id</code> still works the same way but is deprecated:
+                  switch to <code className="bg-muted px-1 py-0.5 rounded text-xs">/cards/terminate-card/:id</code>.
+                </p>
+              </Note>
+            </RegionOnly>
             <h2 className="text-2xl font-semibold">Terminate card</h2>
             <p className="text-muted-foreground leading-relaxed">
               No required body. Permanently closes the card — this action cannot be undone.
@@ -2427,9 +2469,23 @@ export function CardsContent() {
           <div id="set-limit" className="space-y-4">
             <div className="flex items-center gap-3 flex-wrap">
               <PutBadge />
-              <code className="text-sm font-mono">/cards/set-virtual-card-limit/:id</code>
+              <RegionOnly region="eu">
+                <code className="text-sm font-mono">/cards/set-card-limit/:id</code>
+              </RegionOnly>
+              <RegionOnly region="us">
+                <code className="text-sm font-mono">/cards/set-virtual-card-limit/:id</code>
+              </RegionOnly>
             </div>
             <ScopeBadge scope="cardsWrite" />
+            <RegionOnly region="eu">
+              <Note>
+                <p>
+                  Works for virtual and physical cards. The old path{" "}
+                  <code className="bg-muted px-1 py-0.5 rounded text-xs">PUT /cards/set-virtual-card-limit/:id</code> still works the same way but is deprecated:
+                  switch to <code className="bg-muted px-1 py-0.5 rounded text-xs">/cards/set-card-limit/:id</code>.
+                </p>
+              </Note>
+            </RegionOnly>
             <h2 className="text-2xl font-semibold">Set limit</h2>
             <p className="text-muted-foreground leading-relaxed">
               Responds with a success message if the card limit update was requested successfully. An empty or
