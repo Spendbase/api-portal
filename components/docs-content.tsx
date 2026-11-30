@@ -124,30 +124,27 @@ const CARD_OBJECT = `{
   "ledgerAccountId": "RVVNV0VVUgBhM2Y1ZDhjMi02ZTFiLTRmOWEtOGM3ZC0yYjRlNmY4YTFjM2Q",
   "limit": {
     "activatedAt": "string",
-    "affectedFrom": "string",
     "amount": 1000,
     "currencyISOCode": "EUR",
     "deleteRequested": false,
     "externalId": 0,
+    "freesUpAmount": 80,
+    "freesUpAt": "string",
     "id": "string",
     "periodEnd": "string",
     "periodStart": "string",
     "spentAmount": 250,
-    "type": "MONTHLY"
+    "type": "MONTHLY",
+    "windowDays": 30
   },
   "onboardingStatus": "string",
   "pendingLimit": {
-    "activatedAt": "string",
-    "affectedFrom": "string",
     "amount": 2000,
     "currencyISOCode": "EUR",
     "deleteRequested": false,
-    "externalId": 0,
     "id": "string",
-    "periodEnd": "string",
-    "periodStart": "string",
-    "spentAmount": 0,
-    "type": "MONTHLY"
+    "type": "MONTHLY",
+    "windowDays": 30
   },
   "status": "DEFAULT"
 }`
@@ -1771,7 +1768,11 @@ export function CardsContent() {
                   <a href="#set-limit" className="underline">Set limit</a> body:{" "}
                   <code className="bg-muted px-1 rounded text-xs">type</code> (required),{" "}
                   <code className="bg-muted px-1 rounded text-xs">amount</code>.
-                  <RegionOnly region="eu"> Applied asynchronously after the card is created.</RegionOnly>
+                  <RegionOnly region="eu">
+                    {" "}Applied asynchronously after the card is created: the card&apos;s{" "}
+                    <code className="bg-muted px-1 rounded text-xs">pendingLimit</code> holds it until then, see{" "}
+                    <a href="#card-limits" className="underline">How card limits work</a>. Use an amount of 0.01–500000.
+                  </RegionOnly>
                   <RegionOnly region="us">
                     {" "}Not applied in the US: the card is created without a limit. Call Set limit after creating the
                     card.
@@ -2134,6 +2135,142 @@ export function CardsContent() {
 
           <Separator />
 
+          <RegionOnly region="eu">
+            {/* How card limits work */}
+            <div id="card-limits" className="space-y-4">
+              <h2 className="text-2xl font-semibold">How card limits work</h2>
+              <p className="text-muted-foreground leading-relaxed">
+                A card limit caps how much a card can spend. Each card has at most one limit. You set it when you{" "}
+                <a href="#create-card" className="underline">create the card</a> or later with{" "}
+                <a href="#set-limit" className="underline">Set limit</a>, and read it from the card object returned by{" "}
+                <a href="#get-card" className="underline">Get card</a>.
+              </p>
+
+              <h3 className="text-lg font-semibold">Rolling window</h3>
+              <p className="text-muted-foreground leading-relaxed">
+                Limits do not reset on a date. Every purchase counts towards the limit for the length of the limit&apos;s
+                window after it was made, then stops counting. Room on the limit frees up purchase by purchase.
+              </p>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm border border-border rounded-lg">
+                  <thead className="bg-muted/50">
+                    <tr className="text-left">
+                      <th className="p-2 font-medium">type</th>
+                      <th className="p-2 font-medium">amount</th>
+                      <th className="p-2 font-medium">Window (windowDays)</th>
+                      <th className="p-2 font-medium">A purchase counts for</th>
+                    </tr>
+                  </thead>
+                  <tbody className="text-muted-foreground">
+                    {[
+                      ["DAILY", "0.01–500000", "1", "24 hours"],
+                      ["WEEKLY", "0.01–500000", "7", "7 days"],
+                      ["MONTHLY", "0.01–500000", "30", "30 days (not a calendar month)"],
+                      ["FIXED", "0.01–500000", "365", "365 days"],
+                      ["UNLIMITED", "not needed", "none", "no cap; the card spends up to its account balance"],
+                    ].map(([type, amount, days, counts]) => (
+                      <tr key={type} className="border-t border-border">
+                        <td className="p-2"><code className="bg-muted px-1 rounded text-xs">{type}</code></td>
+                        <td className="p-2">{amount}</td>
+                        <td className="p-2">{days}</td>
+                        <td className="p-2">{counts}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-muted-foreground leading-relaxed">
+                Example with a <code className="bg-muted px-1 py-0.5 rounded text-xs">MONTHLY</code> limit of 100: the card
+                spends 80 on 1 October and 20 on 15 October, so the limit is full and a purchase on 20 October is declined.
+                On 31 October the 80 from 1 October stops counting and 80 is available again; on 14 November the 20 frees
+                up too.
+              </p>
+              <Note>
+                <p>
+                  Usage belongs to the card, not to the limit. Changing the type or amount, or removing the limit and
+                  setting it again, does not clear purchases still inside the window: they count towards the new limit
+                  straight away.
+                </p>
+                <p>
+                  Refunds do not give room back. A reversed (cancelled) authorization stops counting.
+                </p>
+              </Note>
+
+              <h3 className="text-lg font-semibold">Limit fields on the card</h3>
+              <div className="space-y-2">
+                <Param name="limit" type="object">The limit in force. Absent when the card has none.</Param>
+                <Param name="pendingLimit" type="object">
+                  A requested limit that is not applied yet. While it is present,{" "}
+                  <code className="bg-muted px-1 rounded text-xs">limit.deleteRequested</code> is{" "}
+                  <code className="bg-muted px-1 rounded text-xs">true</code> and the old limit still applies.
+                </Param>
+                <Param name="spentAmount" type="number">Purchases counted in the current window.</Param>
+                <Param name="periodStart / periodEnd" type="string">The current window: now minus windowDays, and now.</Param>
+                <Param name="windowDays" type="integer">Length of the window in days, see the table above.</Param>
+                <Param name="freesUpAt / freesUpAmount" type="string / number">
+                  When the oldest purchase still counted leaves the window, and how much of the limit frees up then.
+                  Returned by <a href="#get-card" className="underline">Get card</a> only, and absent when nothing is
+                  counted. Accurate to about an hour.
+                </Param>
+                <Param name="amount" type="number">
+                  The limit value. An <code className="bg-muted px-1 rounded text-xs">UNLIMITED</code> limit shows{" "}
+                  <code className="bg-muted px-1 rounded text-xs">999999999999</code>.
+                </Param>
+                <Param name="affectedFrom" type="string">No longer returned.</Param>
+              </div>
+
+              <h3 className="text-lg font-semibold">Applying a limit</h3>
+              <p className="text-muted-foreground leading-relaxed">
+                Limits are applied at the card provider asynchronously. Set limit and Create card answer straight away;
+                the new limit shows as <code className="bg-muted px-1 py-0.5 rounded text-xs">pendingLimit</code> until it is
+                applied, usually within 30–90 seconds. Limit changes are applied one at a time across all companies, so
+                at busy times, or for a card created a moment ago, it can take up to about 10 minutes.
+              </p>
+              <ol className="list-decimal pl-5 space-y-1 text-sm text-muted-foreground">
+                <li>Request the limit: <a href="#set-limit" className="underline">Set limit</a>, or <code className="bg-muted px-1 rounded text-xs">limit</code> in <a href="#create-card" className="underline">Create card</a>.</li>
+                <li>
+                  Poll <a href="#get-card" className="underline">Get card</a>, for example every 15 seconds. There is no
+                  webhook for limit changes.
+                </li>
+                <li>
+                  Applied: <code className="bg-muted px-1 rounded text-xs">pendingLimit</code> is gone and{" "}
+                  <code className="bg-muted px-1 rounded text-xs">limit</code> has the new type and amount.
+                </li>
+                <li>
+                  Failed: <code className="bg-muted px-1 rounded text-xs">pendingLimit</code> is gone,{" "}
+                  <code className="bg-muted px-1 rounded text-xs">limit</code> is unchanged and its{" "}
+                  <code className="bg-muted px-1 rounded text-xs">deleteRequested</code> is back to{" "}
+                  <code className="bg-muted px-1 rounded text-xs">false</code>. Send the same Set limit request again.
+                </li>
+              </ol>
+              <Note>
+                <p>
+                  A limit set on a card whose cardholder is not verified yet (status{" "}
+                  <code className="bg-muted px-1 py-0.5 rounded text-xs">NEW</code>) stays in{" "}
+                  <code className="bg-muted px-1 py-0.5 rounded text-xs">pendingLimit</code> until the cardholder passes
+                  verification and the card is activated; it is applied then.
+                </p>
+                <p>
+                  To issue several cards with limits, call Create card once per card. Every card&apos;s limit is applied in
+                  turn, so expect the last ones to take longer.
+                </p>
+              </Note>
+
+              <h3 className="text-lg font-semibold">Common tasks</h3>
+              <EnumValues
+                values={[
+                  ["Set a first limit", "Set limit with type and amount, then poll until pendingLimit is gone."],
+                  ["Change a limit", "Set limit with the new type and/or amount. The card keeps one limit; the change replaces it in place. Purchases inside the window keep counting."],
+                  ["Remove a limit", "Set limit with type UNLIMITED (no amount)."],
+                  ["Correct a pending change", "Send Set limit again: when the card already has a limit, the newer request replaces the pending one. When the card has no limit yet, wait until the first one is applied (409 otherwise)."],
+                  ["Repeat a request safely", "Setting the same type and amount as the applied limit returns 200 and changes nothing. There is no Idempotency-Key header."],
+                ]}
+              />
+            </div>
+
+            <Separator />
+          </RegionOnly>
+
           {/* Set limit */}
           <div id="set-limit" className="space-y-4">
             <div className="flex items-center gap-3 flex-wrap">
@@ -2154,11 +2291,11 @@ export function CardsContent() {
                   <RegionOnly region="eu">
                     <EnumValues
                       values={[
-                        ["DAILY", "Spending cap over a rolling 1-day period, counted from the first transaction."],
-                        ["WEEKLY", "Spending cap over a rolling 7-day period."],
-                        ["MONTHLY", "Spending cap over a rolling 30-day period (not a calendar month)."],
-                        ["FIXED", "Spending cap over a rolling 365-day period."],
-                        ["UNLIMITED", "No spending cap. amount is not needed."],
+                        ["DAILY", "Each purchase counts towards the limit for 24 hours after it was made."],
+                        ["WEEKLY", "Each purchase counts for 7 days after it was made."],
+                        ["MONTHLY", "Each purchase counts for 30 days after it was made (not a calendar month)."],
+                        ["FIXED", "Each purchase counts for 365 days after it was made."],
+                        ["UNLIMITED", "Removes the cap. amount is not needed."],
                       ]}
                     />
                   </RegionOnly>
@@ -2195,8 +2332,8 @@ export function CardsContent() {
             <RegionOnly region="eu">
               <Note>
                 <p>
-                  All transactions within the current limit period count towards the limit, including those made before
-                  the limit was set or changed.
+                  Purchases still inside the window count towards the new limit, including those made before the limit
+                  was set or changed. See <a href="#card-limits" className="underline">How card limits work</a>.
                 </p>
               </Note>
             </RegionOnly>
@@ -2209,8 +2346,10 @@ export function CardsContent() {
               <RegionOnly region="eu">
                 <p>
                   Only company admins can set limits. The limit is applied asynchronously, usually within 30–90 seconds;
-                  until then it appears as <code className="bg-muted px-1 py-0.5 rounded text-xs">pendingLimit</code> on the card. Another update while one is
-                  pending returns <code className="bg-muted px-1 py-0.5 rounded text-xs">409</code>.
+                  until then it appears as <code className="bg-muted px-1 py-0.5 rounded text-xs">pendingLimit</code> on the card. When the card already
+                  has a limit, a new request replaces a pending one. When the card has no limit yet, another request
+                  while the first is pending returns <code className="bg-muted px-1 py-0.5 rounded text-xs">409</code>{" "}
+                  <code className="bg-muted px-1 py-0.5 rounded text-xs">another limit update is already in progress for this card</code>.
                 </p>
               </RegionOnly>
               <RegionOnly region="us">
@@ -2219,10 +2358,28 @@ export function CardsContent() {
                 </p>
               </RegionOnly>
             </Note>
-            <ResponseBlock>{`{
+            <RegionOnly region="eu">
+              <div className="space-y-2">
+                <h3 className="text-lg font-semibold">Errors</h3>
+                <EnumValues
+                  values={[
+                    ["400 type in body is required", "type is missing or not one of the five values (type in body should be one of [...])."],
+                    ["400 Invalid limit parameters", "amount is missing or outside 0.01–500000 for a type other than UNLIMITED."],
+                    ["400 only admin can set card limits", "The token's user is not a company admin."],
+                    ["403 insufficient permissions", "The API key lacks the cardsWrite scope."],
+                    ["409 card is not active / card is expired", "The card status does not allow a limit."],
+                    ["409 another limit update is already in progress for this card", "The card's first limit is still pending."],
+                  ]}
+                />
+              </div>
+              <ResponseBlock>{`{}`}</ResponseBlock>
+            </RegionOnly>
+            <RegionOnly region="us">
+              <ResponseBlock>{`{
   "message": "Limit was requested successfully.",
   "status": "Success"
 }`}</ResponseBlock>
+            </RegionOnly>
           </div>
 
           <Separator />

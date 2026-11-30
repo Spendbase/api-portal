@@ -36,6 +36,7 @@ const ALL_SECTIONS: { label: string; id: string; group: string; page: string; re
   { label: "Lock Card", id: "lock-card", group: "Cards", page: "/docs/cards" },
   { label: "Unlock Card", id: "unlock-card", group: "Cards", page: "/docs/cards" },
   { label: "Terminate Card", id: "terminate-card", group: "Cards", page: "/docs/cards" },
+  { label: "How Card Limits Work", id: "card-limits", group: "Cards", page: "/docs/cards", region: "eu" },
   { label: "Set Limit", id: "set-limit", group: "Cards", page: "/docs/cards" },
   { label: "Add Cardholder", id: "add-cardholder", group: "Cards", page: "/docs/cards", region: "eu" },
   { label: "Get Cardholder", id: "get-cardholder", group: "Cards", page: "/docs/cards", region: "eu" },
