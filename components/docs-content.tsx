@@ -2214,7 +2214,8 @@ export function CardsContent() {
               <RegionOnly region="eu">
                 <p>
                   <code className="bg-muted px-1 py-0.5 rounded text-xs">pin</code> is returned only for a physical card that is delivered (
-                  <code className="bg-muted px-1 py-0.5 rounded text-xs">deliveryStatus</code> <code className="bg-muted px-1 py-0.5 rounded text-xs">DELIVERED</code>) and not
+                  <code className="bg-muted px-1 py-0.5 rounded text-xs">deliveryStatus</code> <code className="bg-muted px-1 py-0.5 rounded text-xs">DELIVERED</code> on
+                  the <a href="#get-card" className="underline">card object</a>) and not
                   terminated, cancelled or expired. It is omitted for virtual cards and for physical cards not delivered
                   yet. While <code className="bg-muted px-1 py-0.5 rounded text-xs">userPinSet</code> is <code className="bg-muted px-1 py-0.5 rounded text-xs">false</code>, it is the
                   original PIN the card was issued with.
@@ -2240,9 +2241,7 @@ export function CardsContent() {
   },
   "cardNumber": "string",
   "cardOwner": "string",
-  "cardType": "PHYSICAL",
   "cvv": "string",
-  "deliveryStatus": "DELIVERED",
   "expirationMonth": "string",
   "expirationYear": "string",
   "id": "string",
