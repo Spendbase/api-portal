@@ -62,6 +62,7 @@ export const DOCS_SECTIONS: { title: string; path: string; items: DocsItem[] }[]
       { label: "Lock Card", id: "lock-card" },
       { label: "Unlock Card", id: "unlock-card" },
       { label: "Terminate Card", id: "terminate-card" },
+      { label: "How Card Limits Work", id: "card-limits", region: "eu" },
       { label: "Set Limit", id: "set-limit" },
       { label: "Add Cardholder", id: "add-cardholder", region: "eu" },
       { label: "Get Cardholder", id: "get-cardholder", region: "eu" },
