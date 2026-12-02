@@ -27,6 +27,7 @@ export const DOCS_SECTIONS: { title: string; path: string; items: DocsItem[] }[]
     path: "/docs/quick-start",
     items: [
       { label: "Issue a Card", id: "issue-a-card" },
+      { label: "Order a Physical Card", id: "order-a-physical-card", region: "eu" },
       { label: "Tokenize a Card", id: "tokenize-a-card", region: "eu" },
     ],
   },

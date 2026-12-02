@@ -13,6 +13,7 @@ const ALL_SECTIONS: { label: string; id: string; group: string; page: string; re
   { label: "Go Signing Example", id: "go-signing-example", group: "Getting Started", page: "/docs/getting-started" },
   { label: "Quick Start", id: "quick-start", group: "Quick Start", page: "/docs/quick-start" },
   { label: "Issue a Card", id: "issue-a-card", group: "Quick Start", page: "/docs/quick-start" },
+  { label: "Order a Physical Card", id: "order-a-physical-card", group: "Quick Start", page: "/docs/quick-start", region: "eu" },
   { label: "Tokenize a Card", id: "tokenize-a-card", group: "Quick Start", page: "/docs/quick-start", region: "eu" },
   { label: "Get Accounts by Currency", id: "get-accounts-by-currency", group: "Accounts", page: "/docs/accounts", region: "eu" },
   { label: "Get Bank Accounts", id: "get-bank-accounts", group: "Accounts", page: "/docs/accounts" },

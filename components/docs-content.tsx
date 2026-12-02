@@ -847,11 +847,119 @@ export function QuickStartContent() {
         </div>
 
         <RegionOnly region="eu">
+          <PhysicalCardGuide />
           <TokenizeCardGuide />
         </RegionOnly>
         <PageNav />
       </div>
     </main>
+  )
+}
+
+// Ordering a physical card (EU only): from the fee check to the cardholder's own PIN.
+function PhysicalCardGuide() {
+  const code = "bg-muted px-1 py-0.5 rounded text-xs"
+  return (
+    <div className="space-y-8">
+      <Separator />
+
+      <div className="space-y-3">
+        <h2 id="order-a-physical-card" className="text-2xl font-semibold">Order a physical card</h2>
+        <p className="text-muted-foreground leading-relaxed">
+          How to order a physical card for a cardholder, follow its delivery and hand over its PIN. You need an
+          account and a cardholder: steps 1–4 of <a href="#issue-a-card" className="underline">Issue a card</a>.
+        </p>
+        <p className="text-muted-foreground leading-relaxed">
+          The cardholder does not have to be approved yet. A card ordered before approval is created with status{" "}
+          <code className="bg-muted px-1 py-0.5 rounded text-xs">NEW</code>, and the issuing fee stays reserved; the
+          card is produced and shipped once the cardholder passes verification.
+        </p>
+      </div>
+
+      <div className="space-y-10">
+        <QuickStartStep id="qs-physical-balance" n={1} title="Check the account balance">
+          <p>
+            Ordering a physical card reserves the physical card issuing fee on the account the card is issued on. The
+            fee depends on your company&apos;s pricing plan.
+          </p>
+          <p>
+            Check that the account can cover it with{" "}
+            <RegionLink href="/docs/accounts#get-account-by-id">Get account by ID</RegionLink> (
+            <code className={code}>freeBalance</code>). If it cannot, the order is refused with{" "}
+            <code className={code}>INSUFFICIENT_FUNDS_FOR_ISSUING_FEE</code>; top up the account or move money to it
+            with <RegionLink href="/docs/accounts#transfer-money">Transfer money</RegionLink>.
+          </p>
+        </QuickStartStep>
+
+        <QuickStartStep id="qs-physical-order" n={2} title="Order the card">
+          <p>
+            Call <RegionLink href="/docs/cards#create-card">Create card</RegionLink> with:
+          </p>
+          <ul className="list-disc list-inside space-y-1">
+            <li>
+              <code className={code}>accountId</code>: the master account or a sub-account{" "}
+              <code className={code}>id</code>
+            </li>
+            <li>
+              <code className={code}>spendbaseUserId</code>: the cardholder <code className={code}>id</code>
+            </li>
+            <li>
+              <code className={code}>cardType</code>: <code className={code}>PHYSICAL</code> (exactly, in upper case)
+            </li>
+            <li>
+              <code className={code}>delivery</code>: the address the card is sent to
+            </li>
+          </ul>
+          <p>
+            <code className={code}>cardType</code> and <code className={code}>delivery</code> are both required for a
+            physical card. The fields of <code className={code}>delivery</code> and the error codes you can get are
+            listed in <RegionLink href="/docs/cards#create-card">Create card</RegionLink>.
+          </p>
+        </QuickStartStep>
+
+        <QuickStartStep id="qs-physical-delivery" n={3} title="Wait for the delivery">
+          <p>
+            Each change of the delivery status is sent to you as a{" "}
+            <RegionLink href="/docs/webhooks#card-delivery">Card Delivery</RegionLink> webhook: usually{" "}
+            <code className={code}>PENDING</code>, then <code className={code}>IN_TRANSIT</code>, then{" "}
+            <code className={code}>DELIVERED</code>.
+          </p>
+          <p>
+            You can also read <code className={code}>deliveryStatus</code> at any time with{" "}
+            <RegionLink href="/docs/cards#get-card">Get card</RegionLink>, or list physical cards with{" "}
+            <RegionLink href="/docs/cards#get-all-cards">Get all cards</RegionLink> and{" "}
+            <code className={code}>cardType=PHYSICAL</code>.
+          </p>
+          <p>
+            If the status becomes <code className={code}>FAILED</code> or <code className={code}>RETURNED</code>,
+            terminate the card and order a new one.
+          </p>
+        </QuickStartStep>
+
+        <QuickStartStep id="qs-physical-pin" n={4} title="Get the PIN">
+          <p>
+            Once the card is <code className={code}>DELIVERED</code>,{" "}
+            <RegionLink href="/docs/cards#get-card-details">Get card details</RegionLink> and{" "}
+            <RegionLink href="/docs/cards#get-card-frame">Get card frame</RegionLink> also return the card&apos;s
+            original <code className={code}>pin</code>. Before delivery, the PIN is not returned. Use Get card frame if
+            your company is not PCI DSS compliant.
+          </p>
+        </QuickStartStep>
+
+        <QuickStartStep id="qs-physical-atm" n={5} title="Change the PIN at an ATM">
+          <p>
+            The cardholder changes the original PIN to their own at an ATM, using the original PIN from step 4.
+          </p>
+          <Note warning>
+            <p>
+              Until the PIN is changed, the card cannot be used as a physical card: it works only like a virtual card,
+              for payments with the card number, expiry date and security code.
+            </p>
+          </Note>
+          <p>Once the PIN is changed, the card is fully set up and can be used as a physical card.</p>
+        </QuickStartStep>
+      </div>
+    </div>
   )
 }
 
