@@ -106,7 +106,9 @@ function Param({
   )
 }
 
-const CARD_OBJECT = `{
+// EU cards also carry cardType, deliveryStatus and userPinSet (always present; deliveryStatus is null on
+// virtual cards). The US object is unchanged.
+const cardObject = (eu: boolean) => `{
   "accountFreeBalance": 12500.5,
   "accountName": "Marketing",
   "availableToSpend": 750,
@@ -117,8 +119,10 @@ const CARD_OBJECT = `{
     "logoUrl": "string"
   },
   "cardLast4": "4242",
-  "cardName": "Marketing Card",
-  "currencyISOCode": "EUR",
+  "cardName": "Marketing Card",${eu ? `
+  "cardType": "PHYSICAL",` : ""}
+  "currencyISOCode": "EUR",${eu ? `
+  "deliveryStatus": "DELIVERED",` : ""}
   "id": "string",
   "issuedAt": "string",
   "ledgerAccountId": "RVVNV0VVUgBhM2Y1ZDhjMi02ZTFiLTRmOWEtOGM3ZC0yYjRlNmY4YTFjM2Q",
@@ -146,8 +150,54 @@ const CARD_OBJECT = `{
     "type": "MONTHLY",
     "windowDays": 30
   },
-  "status": "DEFAULT"
+  "status": "DEFAULT"${eu ? `,
+  "userPinSet": false` : ""}
 }`
+
+const cardListExample = (eu: boolean, hasMore: boolean, totalCount: number) => `{
+  "cards": [${cardObject(eu).split("\n").map(l => "    " + l).join("\n").trimStart()}],
+  "hasMore": ${hasMore},
+  "nextCursor": "string",
+  "totalCount": ${totalCount}
+}`
+
+function EuCardFields() {
+  const code = "bg-muted px-1 py-0.5 rounded text-xs"
+  return (
+    <div className="rounded-lg border border-border bg-card p-4 space-y-4">
+      <EnumValues
+        name="cardType"
+        values={[
+          ["PHYSICAL", "A plastic card delivered to the cardholder."],
+          ["VIRTUAL", "A card without a plastic; nothing is delivered."],
+        ]}
+      />
+      <EnumValues
+        name="deliveryStatus"
+        values={[
+          ["PENDING", "The physical card is ordered but not shipped yet."],
+          ["IN_TRANSIT", "The card is on its way to the delivery address."],
+          ["DELIVERED", "The card was delivered."],
+          ["FAILED", "Delivery failed."],
+          ["RETURNED", "The card was returned to the sender."],
+          ["null", "A virtual card: there is nothing to deliver."],
+        ]}
+      />
+      <EnumValues
+        name="userPinSet"
+        values={[
+          ["false", "The card still has its original PIN."],
+          ["true", "The cardholder has set their own PIN."],
+        ]}
+      />
+      <p className="text-sm text-muted-foreground leading-relaxed">
+        <code className={code}>deliveryStatus</code> tracks the delivery of a physical card separately from its{" "}
+        <code className={code}>status</code>. The PIN itself is never part of the card object; see{" "}
+        <a href="#get-card-details" className="underline">Get card details</a>.
+      </p>
+    </div>
+  )
+}
 
 const CARD_TRANSACTION_OBJECT = `{
   "account_id": "RVVNV0VVUgBhM2Y1ZDhjMi02ZTFiLTRmOWEtOGM3ZC0yYjRlNmY4YTFjM2Q",
@@ -761,6 +811,12 @@ export function QuickStartContent() {
                   returned by Add cardholder
                 </li>
               </ul>
+              <p>
+                For a physical card, also pass <code className={code}>cardType</code>{" "}
+                <code className={code}>PHYSICAL</code> (exactly, in upper case) and a{" "}
+                <code className={code}>delivery</code> address; see{" "}
+                <RegionLink href="/docs/cards#create-card">Create card</RegionLink>.
+              </p>
             </QuickStartStep>
           </RegionOnly>
           <RegionOnly region="us">
@@ -788,11 +844,119 @@ export function QuickStartContent() {
         </div>
 
         <RegionOnly region="eu">
+          <PhysicalCardGuide />
           <TokenizeCardGuide />
         </RegionOnly>
         <PageNav />
       </div>
     </main>
+  )
+}
+
+// Ordering a physical card (EU only): from the fee check to the cardholder's own PIN.
+function PhysicalCardGuide() {
+  const code = "bg-muted px-1 py-0.5 rounded text-xs"
+  return (
+    <div className="space-y-8">
+      <Separator />
+
+      <div className="space-y-3">
+        <h2 id="order-a-physical-card" className="text-2xl font-semibold">Order a physical card</h2>
+        <p className="text-muted-foreground leading-relaxed">
+          How to order a physical card for a cardholder, follow its delivery and hand over its PIN. You need an
+          account and a cardholder: steps 1–4 of <a href="#issue-a-card" className="underline">Issue a card</a>.
+        </p>
+        <p className="text-muted-foreground leading-relaxed">
+          The cardholder does not have to be approved yet. A card ordered before approval is created with status{" "}
+          <code className="bg-muted px-1 py-0.5 rounded text-xs">NEW</code>, and the issuing fee stays reserved; the
+          card is produced and shipped once the cardholder passes verification.
+        </p>
+      </div>
+
+      <div className="space-y-10">
+        <QuickStartStep id="qs-physical-balance" n={1} title="Check the account balance">
+          <p>
+            Ordering a physical card reserves the physical card issuing fee on the account the card is issued on. The
+            fee depends on your company&apos;s pricing plan.
+          </p>
+          <p>
+            Check that the account can cover it with{" "}
+            <RegionLink href="/docs/accounts#get-account-by-id">Get account by ID</RegionLink> (
+            <code className={code}>freeBalance</code>). If it cannot, the order is refused with{" "}
+            <code className={code}>INSUFFICIENT_FUNDS_FOR_ISSUING_FEE</code>; top up the account or move money to it
+            with <RegionLink href="/docs/accounts#transfer-money">Transfer money</RegionLink>.
+          </p>
+        </QuickStartStep>
+
+        <QuickStartStep id="qs-physical-order" n={2} title="Order the card">
+          <p>
+            Call <RegionLink href="/docs/cards#create-card">Create card</RegionLink> with:
+          </p>
+          <ul className="list-disc list-inside space-y-1">
+            <li>
+              <code className={code}>accountId</code>: the master account or a sub-account{" "}
+              <code className={code}>id</code>
+            </li>
+            <li>
+              <code className={code}>spendbaseUserId</code>: the cardholder <code className={code}>id</code>
+            </li>
+            <li>
+              <code className={code}>cardType</code>: <code className={code}>PHYSICAL</code> (exactly, in upper case)
+            </li>
+            <li>
+              <code className={code}>delivery</code>: the address the card is sent to
+            </li>
+          </ul>
+          <p>
+            <code className={code}>cardType</code> and <code className={code}>delivery</code> are both required for a
+            physical card. The fields of <code className={code}>delivery</code> and the error codes you can get are
+            listed in <RegionLink href="/docs/cards#create-card">Create card</RegionLink>.
+          </p>
+        </QuickStartStep>
+
+        <QuickStartStep id="qs-physical-delivery" n={3} title="Wait for the delivery">
+          <p>
+            Each change of the delivery status is sent to you as a{" "}
+            <RegionLink href="/docs/webhooks#card-delivery">Card Delivery</RegionLink> webhook: usually{" "}
+            <code className={code}>PENDING</code>, then <code className={code}>IN_TRANSIT</code>, then{" "}
+            <code className={code}>DELIVERED</code>.
+          </p>
+          <p>
+            You can also read <code className={code}>deliveryStatus</code> at any time with{" "}
+            <RegionLink href="/docs/cards#get-card">Get card</RegionLink>, or list physical cards with{" "}
+            <RegionLink href="/docs/cards#get-all-cards">Get all cards</RegionLink> and{" "}
+            <code className={code}>cardType=PHYSICAL</code>.
+          </p>
+          <p>
+            If the status becomes <code className={code}>FAILED</code> or <code className={code}>RETURNED</code>,
+            terminate the card and order a new one.
+          </p>
+        </QuickStartStep>
+
+        <QuickStartStep id="qs-physical-pin" n={4} title="Get the PIN">
+          <p>
+            Once the card is <code className={code}>DELIVERED</code>,{" "}
+            <RegionLink href="/docs/cards#get-card-details">Get card details</RegionLink> and{" "}
+            <RegionLink href="/docs/cards#get-card-frame">Get card frame</RegionLink> also return the card&apos;s
+            original <code className={code}>pin</code>. Before delivery, the PIN is not returned. Use Get card frame if
+            your company is not PCI DSS compliant.
+          </p>
+        </QuickStartStep>
+
+        <QuickStartStep id="qs-physical-atm" n={5} title="Change the PIN at an ATM">
+          <p>
+            The cardholder changes the original PIN to their own at an ATM, using the original PIN from step 4.
+          </p>
+          <Note warning>
+            <p>
+              Until the PIN is changed, the card cannot be used as a physical card: it works only like a virtual card,
+              for payments with the card number, expiry date and security code.
+            </p>
+          </Note>
+          <p>Once the PIN is changed, the card is fully set up and can be used as a physical card.</p>
+        </QuickStartStep>
+      </div>
+    </div>
   )
 }
 
@@ -1720,6 +1884,13 @@ export function CardsContent() {
                 ["LIMIT_EXCEED", "Unused."],
               ]}
             />
+            <RegionOnly region="eu">
+              <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
+                A physical card&apos;s delivery is tracked in{" "}
+                <code className="bg-muted px-1 py-0.5 rounded text-xs">deliveryStatus</code> on the card, separately
+                from <code className="bg-muted px-1 py-0.5 rounded text-xs">status</code>.
+              </p>
+            </RegionOnly>
           </div>
 
           <Separator />
@@ -1788,6 +1959,69 @@ export function CardsContent() {
                     a past date or a value that is not RFC 3339 returns <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code>.
                     When omitted, the card gets the default validity period.
                   </Param>
+                  <Param name="cardType" type="string">
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL</code> orders a physical card that is delivered to the
+                    cardholder. Omit it for a virtual card.
+                  </Param>
+                  <Note warning>
+                    <p>
+                      Only the exact value <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL</code> (upper case) orders a physical
+                      card. Any other value, including <code className="bg-muted px-1 py-0.5 rounded text-xs">physical</code> or{" "}
+                      <code className="bg-muted px-1 py-0.5 rounded text-xs">Physical</code>, is not rejected: the card is issued as a{" "}
+                      <span className="font-medium">virtual</span> card, and no delivery or issuing fee for a physical
+                      card applies. Check <code className="bg-muted px-1 py-0.5 rounded text-xs">cardType</code> on the created card with{" "}
+                      <a href="#get-card" className="underline">Get card</a>.
+                    </p>
+                  </Note>
+                  <Param name="delivery" type="object">
+                    Delivery address of the physical card. Required when{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">cardType</code> is <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL</code>; ignored for a
+                    virtual card.
+                    <div className="mt-3 overflow-x-auto">
+                      <table className="w-full text-xs">
+                        <thead>
+                          <tr className="border-b border-border text-left">
+                            <th className="py-1.5 pr-3 font-medium">Field</th>
+                            <th className="py-1.5 pr-3 font-medium">Required</th>
+                            <th className="py-1.5 pr-3 font-medium">Max length</th>
+                            <th className="py-1.5 font-medium">Allowed characters</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {[
+                            ["addressLine1", "yes", "100", "Latin letters, digits, spaces and , . / ' -"],
+                            ["addressLine2", "no", "100", "Same as addressLine1"],
+                            ["city", "yes", "50", "Latin letters, digits, spaces and . ' -"],
+                            ["state", "no", "50", "Same as city"],
+                            ["zipcode", "yes", "9", "Latin letters, digits, spaces and -"],
+                            ["countryIsoCode", "yes", "2", "ISO 3166-1 alpha-2 country code, e.g. GB"],
+                          ].map(([field, required, max, chars]) => (
+                            <tr key={field} className="border-b border-border last:border-0 align-top">
+                              <td className="py-1.5 pr-3">
+                                <code className="font-mono text-primary">{field}</code>
+                              </td>
+                              <td className="py-1.5 pr-3">{required}</td>
+                              <td className="py-1.5 pr-3">{max}</td>
+                              <td className="py-1.5">{chars}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p className="mt-2">
+                      Accented letters are converted to plain Latin letters (e.g. <code className="bg-muted px-1 py-0.5 rounded text-xs">é</code> to{" "}
+                      <code className="bg-muted px-1 py-0.5 rounded text-xs">e</code>), as for cardholder names.
+                    </p>
+                  </Param>
+                  <Note>
+                    <p>
+                      The field names differ from the <code className="bg-muted px-1 py-0.5 rounded text-xs">address</code> of{" "}
+                      <a href="#add-cardholder" className="underline">Add cardholder</a>: here they are{" "}
+                      <code className="bg-muted px-1 py-0.5 rounded text-xs">zipcode</code>, <code className="bg-muted px-1 py-0.5 rounded text-xs">countryIsoCode</code> and{" "}
+                      <code className="bg-muted px-1 py-0.5 rounded text-xs">state</code>, not <code className="bg-muted px-1 py-0.5 rounded text-xs">postalCode</code>,{" "}
+                      <code className="bg-muted px-1 py-0.5 rounded text-xs">countryISOCode</code> and <code className="bg-muted px-1 py-0.5 rounded text-xs">region</code>.
+                    </p>
+                  </Note>
                 </RegionOnly>
               </div>
             </div>
@@ -1801,6 +2035,19 @@ export function CardsContent() {
     "amount": 1000
   },
   "expirationDate": "2028-12-31T23:59:59Z"
+}`}</ResponseBlock>
+              <ResponseBlock status="Request body (physical)">{`{
+  "accountId": "RVVNV0VVUgBhM2Y1ZDhjMi02ZTFiLTRmOWEtOGM3ZC0yYjRlNmY4YTFjM2Q",
+  "cardName": "Office Card",
+  "spendbaseUserId": "6512bd43-d9ca-4f1e-8c2b-3d4e5f6a7b8c",
+  "cardType": "PHYSICAL",
+  "delivery": {
+    "addressLine1": "221B Baker Street",
+    "addressLine2": "Flat 2",
+    "city": "London",
+    "zipcode": "NW1 6XE",
+    "countryIsoCode": "GB"
+  }
 }`}</ResponseBlock>
             </RegionOnly>
             <RegionOnly region="us">
@@ -1823,6 +2070,23 @@ export function CardsContent() {
                 <p>
                   If the cardholder is not approved yet, the card is created with status <code className="bg-muted px-1 py-0.5 rounded text-xs">NEW</code> and has no
                   card number until the cardholder passes verification.
+                </p>
+                <p className="font-medium text-foreground">Physical cards</p>
+                <p>
+                  Ordering a physical card reserves the physical card issuing fee on the account. The fee is charged
+                  when the card is created at the issuing bank; while the cardholder is still being verified, it stays
+                  reserved. It is released if the order is refused, or cancelled before the card is created (see{" "}
+                  <a href="#cancel-physical-order" className="underline">Cancelling a physical card order</a>). If no issuing fee applies to
+                  your company, nothing is reserved.
+                </p>
+                <p>
+                  A company can have up to 50 physical cards by default. This limit is separate from the card limit
+                  above and can be changed for your company by Spendbase.
+                </p>
+                <p>
+                  Follow the delivery with{" "}
+                  <RegionLink href="/docs/webhooks#card-delivery">Card Delivery</RegionLink> webhooks, or read{" "}
+                  <code className="bg-muted px-1 py-0.5 rounded text-xs">deliveryStatus</code> on the card.
                 </p>
               </Note>
             </RegionOnly>
@@ -1858,7 +2122,30 @@ export function CardsContent() {
                   <li>
                     <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code>{" "}
                     <code className="bg-muted px-1 py-0.5 rounded text-xs">INSUFFICIENT_FUNDS_FOR_ISSUING_FEE</code>: the
-                    account cannot cover the card issuing fee. Top up the account and try again.
+                    account cannot cover the card issuing fee, including the fee for a physical card. Top up the
+                    account and try again.
+                  </li>
+                  <li>
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code> <code className="bg-muted px-1 py-0.5 rounded text-xs">DELIVERY_REQUIRED</code>:{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">cardType</code> is <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL</code> but{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">delivery</code> is missing. Add the delivery address and try again.
+                  </li>
+                  <li>
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code> or <code className="bg-muted px-1 py-0.5 rounded text-xs">422</code> <code className="bg-muted px-1 py-0.5 rounded text-xs">DELIVERY_ADDRESS_INVALID</code>: the delivery address is invalid. <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code> when a required{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">delivery</code> field is missing (<code className="bg-muted px-1 py-0.5 rounded text-xs">message</code> names it, e.g.{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">delivery.city is required</code>). <code className="bg-muted px-1 py-0.5 rounded text-xs">422</code> when the issuing bank rejects specific fields, e.g. too long or with characters that are
+                    not allowed: the field details are appended to <code className="bg-muted px-1 py-0.5 rounded text-xs">message</code>, e.g.{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">Validation failed: delivery.zipcode: too long</code>; there is no separate list of fields. Fix the address and try again.
+                  </li>
+                  <li>
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code> <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL_CARDS_NOT_ENABLED</code>:
+                    physical cards are not available for your company or for the account&apos;s currency. Contact
+                    support.
+                  </li>
+                  <li>
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code> <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL_CARD_LIMIT_REACHED</code>: the
+                    company has reached its physical card limit. Virtual cards can still be issued. Contact support to
+                    raise the limit.
                   </li>
                 </ul>
                 <p className="text-sm text-muted-foreground leading-relaxed">
@@ -1872,6 +2159,24 @@ export function CardsContent() {
   "message": "Card issuing is suspended for your company. Contact support.",
   "id": "",
   "errorCode": "CARD_ISSUING_SUSPENDED"
+}`}</ResponseBlock>
+              <ResponseBlock status="400 Bad Request">{`{
+  "code": 400,
+  "message": "delivery address is required for physical cards",
+  "id": "",
+  "errorCode": "DELIVERY_REQUIRED"
+}`}</ResponseBlock>
+              <ResponseBlock status="400 Bad Request">{`{
+  "code": 400,
+  "message": "delivery.city is required",
+  "id": "",
+  "errorCode": "DELIVERY_ADDRESS_INVALID"
+}`}</ResponseBlock>
+              <ResponseBlock status="422 Unprocessable Entity">{`{
+  "code": 422,
+  "message": "Validation failed: delivery.zipcode: too long",
+  "id": "",
+  "errorCode": "DELIVERY_ADDRESS_INVALID"
 }`}</ResponseBlock>
             </RegionOnly>
           </div>
@@ -1889,8 +2194,21 @@ export function CardsContent() {
             <p className="text-muted-foreground leading-relaxed">
               Returns the card object with name, ID, currency, account info, etc. Fields without a
               value are omitted from the response.
+              <RegionOnly region="eu">
+                {" "}<code className="bg-muted px-1 py-0.5 rounded text-xs">cardType</code>,{" "}
+                <code className="bg-muted px-1 py-0.5 rounded text-xs">deliveryStatus</code> and{" "}
+                <code className="bg-muted px-1 py-0.5 rounded text-xs">userPinSet</code> are always present;{" "}
+                <code className="bg-muted px-1 py-0.5 rounded text-xs">deliveryStatus</code> is{" "}
+                <code className="bg-muted px-1 py-0.5 rounded text-xs">null</code> on virtual cards.
+              </RegionOnly>
             </p>
-            <ResponseBlock>{CARD_OBJECT}</ResponseBlock>
+            <RegionOnly region="eu">
+              <ResponseBlock>{cardObject(true)}</ResponseBlock>
+              <EuCardFields />
+            </RegionOnly>
+            <RegionOnly region="us">
+              <ResponseBlock>{cardObject(false)}</ResponseBlock>
+            </RegionOnly>
           </div>
 
           <Separator />
@@ -1915,14 +2233,22 @@ export function CardsContent() {
               <div className="space-y-2">
                 <Param name="cursor" type="string">Cursor returned by the previous page (<code className="bg-muted px-1 rounded text-xs">nextCursor</code>). Max 512 characters, no control characters.</Param>
                 <Param name="limit" type="integer">Maximum number of items to return, 1–50. Defaults to 50 when omitted. Values above 50 or non-integer values return 400.</Param>
+                <RegionOnly region="eu">
+                  <Param name="cardType" type="string">
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL</code> or <code className="bg-muted px-1 py-0.5 rounded text-xs">VIRTUAL</code>: return only
+                    cards of that type. Exactly one value: anything else, including a lower-case value or a
+                    comma-separated list such as <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL,VIRTUAL</code>, returns{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code>. Omit it to get all cards.
+                  </Param>
+                </RegionOnly>
               </div>
             </div>
-            <ResponseBlock>{`{
-  "cards": [${CARD_OBJECT.split("\n").map(l => "    " + l).join("\n").trimStart()}],
-  "hasMore": true,
-  "nextCursor": "string",
-  "totalCount": 120
-}`}</ResponseBlock>
+            <RegionOnly region="eu">
+              <ResponseBlock>{cardListExample(true, true, 120)}</ResponseBlock>
+            </RegionOnly>
+            <RegionOnly region="us">
+              <ResponseBlock>{cardListExample(false, true, 120)}</ResponseBlock>
+            </RegionOnly>
           </div>
 
           <Separator />
@@ -1947,14 +2273,22 @@ export function CardsContent() {
               <div className="space-y-2">
                 <Param name="cursor" type="string">Cursor returned by the previous page (<code className="bg-muted px-1 rounded text-xs">nextCursor</code>). Max 512 characters, no control characters.</Param>
                 <Param name="limit" type="integer">Maximum number of items to return, 1–50. Defaults to 50 when omitted. Values above 50 or non-integer values return 400.</Param>
+                <RegionOnly region="eu">
+                  <Param name="cardType" type="string">
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL</code> or <code className="bg-muted px-1 py-0.5 rounded text-xs">VIRTUAL</code>: return only
+                    cards of that type. Exactly one value: anything else, including a lower-case value or a
+                    comma-separated list such as <code className="bg-muted px-1 py-0.5 rounded text-xs">PHYSICAL,VIRTUAL</code>, returns{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">400</code>. Omit it to get all cards.
+                  </Param>
+                </RegionOnly>
               </div>
             </div>
-            <ResponseBlock>{`{
-  "cards": [${CARD_OBJECT.split("\n").map(l => "    " + l).join("\n").trimStart()}],
-  "hasMore": false,
-  "nextCursor": "string",
-  "totalCount": 3
-}`}</ResponseBlock>
+            <RegionOnly region="eu">
+              <ResponseBlock>{cardListExample(true, false, 3)}</ResponseBlock>
+            </RegionOnly>
+            <RegionOnly region="us">
+              <ResponseBlock>{cardListExample(false, false, 3)}</ResponseBlock>
+            </RegionOnly>
           </div>
 
           <Separator />
@@ -1986,11 +2320,47 @@ export function CardsContent() {
                   A card with status <code className="bg-muted px-1 py-0.5 rounded text-xs">NEW</code> returns empty card number, CVV and expiry.
                 </p>
               </RegionOnly>
+              <RegionOnly region="eu">
+                <p>
+                  <code className="bg-muted px-1 py-0.5 rounded text-xs">pin</code> is returned only for a physical card that is delivered (
+                  <code className="bg-muted px-1 py-0.5 rounded text-xs">deliveryStatus</code> <code className="bg-muted px-1 py-0.5 rounded text-xs">DELIVERED</code> on
+                  the <a href="#get-card" className="underline">card object</a>) and not
+                  terminated, cancelled or expired. It is omitted for virtual cards and for physical cards not delivered
+                  yet. While <code className="bg-muted px-1 py-0.5 rounded text-xs">userPinSet</code> is <code className="bg-muted px-1 py-0.5 rounded text-xs">false</code>, it is the
+                  original PIN the card was issued with.
+                </p>
+              </RegionOnly>
               <RegionOnly region="us">
                 <p>A terminated card returns an empty card number and CVV.</p>
               </RegionOnly>
             </Note>
-            <ResponseBlock>{`{
+            <RegionOnly region="eu">
+              <Note warning>
+                <p>
+                  Show the PIN only to the cardholder. Never store or log it. Every read of a card&apos;s PIN is
+                  recorded in Spendbase&apos;s audit log.
+                </p>
+              </Note>
+              <ResponseBlock>{`{
+  "billingAddress": {
+    "city": "string",
+    "line1": "string",
+    "state": "string",
+    "zip": "string"
+  },
+  "cardNumber": "string",
+  "cardOwner": "string",
+  "cvv": "string",
+  "expirationMonth": "string",
+  "expirationYear": "string",
+  "id": "string",
+  "issuedAt": "string",
+  "pin": "1234",
+  "userPinSet": false
+}`}</ResponseBlock>
+            </RegionOnly>
+            <RegionOnly region="us">
+              <ResponseBlock>{`{
   "billingAddress": {
     "city": "string",
     "line1": "string",
@@ -2005,6 +2375,7 @@ export function CardsContent() {
   "id": "string",
   "issuedAt": "string"
 }`}</ResponseBlock>
+            </RegionOnly>
           </div>
 
           <Separator />
@@ -2022,6 +2393,16 @@ export function CardsContent() {
               expires 1 minute after it is issued. Use it to display card details in an iframe without handling
               sensitive data directly. Does not require PCI DSS compliance.
             </p>
+            <RegionOnly region="eu">
+              <Note>
+                <p>
+                  The URL returns the card details as JSON; your app renders the fields for the cardholder. For a
+                  delivered physical card the JSON also contains <code className="bg-muted px-1 py-0.5 rounded text-xs">pin</code>, under the same
+                  conditions as in <a href="#get-card-details" className="underline">Get card details</a>. Render it to
+                  the cardholder only; never store or log it.
+                </p>
+              </Note>
+            </RegionOnly>
             <ResponseBlock>{`{
   "url": "string",
   "expiresAt": "2025-01-15T10:31:00Z"
@@ -2034,9 +2415,23 @@ export function CardsContent() {
           <div id="lock-card" className="space-y-4">
             <div className="flex items-center gap-3 flex-wrap">
               <PutBadge />
-              <code className="text-sm font-mono">/cards/lock-virtual-card/:id</code>
+              <RegionOnly region="eu">
+                <code className="text-sm font-mono">/cards/lock-card/:id</code>
+              </RegionOnly>
+              <RegionOnly region="us">
+                <code className="text-sm font-mono">/cards/lock-virtual-card/:id</code>
+              </RegionOnly>
             </div>
             <ScopeBadge scope="cardsWrite" />
+            <RegionOnly region="eu">
+              <Note>
+                <p>
+                  Works for virtual and physical cards. The old path{" "}
+                  <code className="bg-muted px-1 py-0.5 rounded text-xs">PUT /cards/lock-virtual-card/:id</code> still works the same way but is deprecated:
+                  switch to <code className="bg-muted px-1 py-0.5 rounded text-xs">/cards/lock-card/:id</code>.
+                </p>
+              </Note>
+            </RegionOnly>
             <h2 className="text-2xl font-semibold">Lock card</h2>
             <p className="text-muted-foreground leading-relaxed">
               No required body. Responds with a success message if the card status was changed.
@@ -2066,9 +2461,23 @@ export function CardsContent() {
           <div id="unlock-card" className="space-y-4">
             <div className="flex items-center gap-3 flex-wrap">
               <PutBadge />
-              <code className="text-sm font-mono">/cards/unlock-virtual-card/:id</code>
+              <RegionOnly region="eu">
+                <code className="text-sm font-mono">/cards/unlock-card/:id</code>
+              </RegionOnly>
+              <RegionOnly region="us">
+                <code className="text-sm font-mono">/cards/unlock-virtual-card/:id</code>
+              </RegionOnly>
             </div>
             <ScopeBadge scope="cardsWrite" />
+            <RegionOnly region="eu">
+              <Note>
+                <p>
+                  Works for virtual and physical cards. The old path{" "}
+                  <code className="bg-muted px-1 py-0.5 rounded text-xs">PUT /cards/unlock-virtual-card/:id</code> still works the same way but is deprecated:
+                  switch to <code className="bg-muted px-1 py-0.5 rounded text-xs">/cards/unlock-card/:id</code>.
+                </p>
+              </Note>
+            </RegionOnly>
             <h2 className="text-2xl font-semibold">Unlock card</h2>
             <p className="text-muted-foreground leading-relaxed">
               No required body. Responds with a success message if the card status was changed.
@@ -2097,9 +2506,23 @@ export function CardsContent() {
           <div id="terminate-card" className="space-y-4">
             <div className="flex items-center gap-3 flex-wrap">
               <PutBadge />
-              <code className="text-sm font-mono">/cards/terminate-virtual-card/:id</code>
+              <RegionOnly region="eu">
+                <code className="text-sm font-mono">/cards/terminate-card/:id</code>
+              </RegionOnly>
+              <RegionOnly region="us">
+                <code className="text-sm font-mono">/cards/terminate-virtual-card/:id</code>
+              </RegionOnly>
             </div>
             <ScopeBadge scope="cardsWrite" />
+            <RegionOnly region="eu">
+              <Note>
+                <p>
+                  Works for virtual and physical cards. The old path{" "}
+                  <code className="bg-muted px-1 py-0.5 rounded text-xs">PUT /cards/terminate-virtual-card/:id</code> still works the same way but is deprecated:
+                  switch to <code className="bg-muted px-1 py-0.5 rounded text-xs">/cards/terminate-card/:id</code>.
+                </p>
+              </Note>
+            </RegionOnly>
             <h2 className="text-2xl font-semibold">Terminate card</h2>
             <p className="text-muted-foreground leading-relaxed">
               No required body. Permanently closes the card — this action cannot be undone.
@@ -2111,6 +2534,24 @@ export function CardsContent() {
                   or unlocked.
                 </p>
               </Note>
+              <div id="cancel-physical-order" className="rounded-lg border border-border bg-card p-4 space-y-2">
+                <p className="text-sm font-medium">Cancelling a physical card order</p>
+                <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+                  <li>
+                    While the card is not yet created at the issuing bank (the cardholder is still being verified, card{" "}
+                    <code className="bg-muted px-1 py-0.5 rounded text-xs">status</code> <code className="bg-muted px-1 py-0.5 rounded text-xs">NEW</code>), Terminate card cancels
+                    the order and releases the reserved issuing fee.
+                  </li>
+                  <li>
+                    Once the card is created (any other <code className="bg-muted px-1 py-0.5 rounded text-xs">status</code>), Terminate card
+                    terminates it and the issuing fee is not refunded, also while the card is being delivered.
+                  </li>
+                </ul>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  In both cases a <RegionLink href="/docs/webhooks#card-terminated">Card Terminated</RegionLink> webhook
+                  follows.
+                </p>
+              </div>
             </RegionOnly>
             <RegionOnly region="us">
               <Note>
@@ -2275,9 +2716,23 @@ export function CardsContent() {
           <div id="set-limit" className="space-y-4">
             <div className="flex items-center gap-3 flex-wrap">
               <PutBadge />
-              <code className="text-sm font-mono">/cards/set-virtual-card-limit/:id</code>
+              <RegionOnly region="eu">
+                <code className="text-sm font-mono">/cards/set-card-limit/:id</code>
+              </RegionOnly>
+              <RegionOnly region="us">
+                <code className="text-sm font-mono">/cards/set-virtual-card-limit/:id</code>
+              </RegionOnly>
             </div>
             <ScopeBadge scope="cardsWrite" />
+            <RegionOnly region="eu">
+              <Note>
+                <p>
+                  Works for virtual and physical cards. The old path{" "}
+                  <code className="bg-muted px-1 py-0.5 rounded text-xs">PUT /cards/set-virtual-card-limit/:id</code> still works the same way but is deprecated:
+                  switch to <code className="bg-muted px-1 py-0.5 rounded text-xs">/cards/set-card-limit/:id</code>.
+                </p>
+              </Note>
+            </RegionOnly>
             <h2 className="text-2xl font-semibold">Set limit</h2>
             <p className="text-muted-foreground leading-relaxed">
               Responds with a success message if the card limit update was requested successfully. An empty or
@@ -3276,6 +3731,7 @@ export function TransactionsContent() {
 const EU_CARD_LIFECYCLE_PAYLOAD = `{
   cardId: string;                        // Spendbase card ID
   cardName: string | null;
+  cardType: 'PHYSICAL' | 'VIRTUAL';
   panLastFour: string | null;            // null while the card is pending
   accountId: string | null;              // ledger account ID of the card's account; null while the card is pending
   holderId: string | null;               // cardholder record ID
@@ -3347,7 +3803,8 @@ function EuWebhookEvents() {
         <h2 className="text-2xl font-semibold">Delivery</h2>
         <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground leading-relaxed">
           <li>
-            Card events belong to the <code className={code}>Card</code> group, Internal Transfer to the{" "}
+            Card events (including Card Delivery) belong to the <code className={code}>Card</code> group, Internal
+            Transfer to the{" "}
             <code className={code}>bank</code> group, Decline Fee events to the{" "}
             <code className={code}>DeclineFee</code> group, Chargeback events to the{" "}
             <code className={code}>Chargeback</code> group. The event is identified by the{" "}
@@ -3374,6 +3831,8 @@ function EuWebhookEvents() {
             <code className={code}>timestamp</code> is when the webhook was created (UTC, RFC 3339, e.g.{" "}
             <code className={code}>2026-10-07T12:34:56Z</code>), not when the transaction happened. On card transaction
             events, <code className={code}>transactionTime</code> is when the transaction happened at the card network.
+            On Card Delivery, <code className={code}>eventTime</code> is when the delivery event happened, in the same
+            format.
           </li>
           <li>
             <code className={code}>cardId</code> / <code className={code}>card_id</code> is the Spendbase card ID returned
@@ -3391,7 +3850,10 @@ function EuWebhookEvents() {
         <p className="text-muted-foreground leading-relaxed">
           Card Created, Card Blocked, Card Unblocked and Card Terminated share one payload. It matches the US card
           payload, plus <code className={code}>reason</code> and the deprecated snake_case keys. Values that are not known are sent as <code className={code}>null</code>, never as an empty string. An event
-          is sent only when the card status actually changes, so repeating a lock on a locked card sends nothing.
+          is sent only when the card status actually changes, so repeating a lock on a locked card sends nothing.{" "}
+          <code className={code}>cardType</code> (<code className={code}>PHYSICAL</code> or{" "}
+          <code className={code}>VIRTUAL</code>) is sent on all four events. Delivery of a physical card is reported
+          by <a href="#card-delivery" className="underline">Card Delivery</a>, not by these events.
         </p>
         <ResponseBlock status="Payload">{EU_CARD_LIFECYCLE_PAYLOAD}</ResponseBlock>
         <EuCardLifecycleValues />
@@ -3425,6 +3887,7 @@ function EuWebhookEvents() {
         <ResponseBlock status="Example">{`{
   "cardId": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
   "cardName": "Marketing Card",
+  "cardType": "VIRTUAL",
   "panLastFour": "4242",
   "accountId": "RVVNV0VVUgBhM2Y1ZDhjMi02ZTFiLTRmOWEtOGM3ZC0yYjRlNmY4YTFjM2Q",
   "holderId": "0d1e2f3a-4b5c-4d6e-8f7a-9b0c1d2e3f4a",
@@ -3458,6 +3921,7 @@ function EuWebhookEvents() {
         <ResponseBlock status="Example">{`{
   "cardId": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
   "cardName": "Marketing Card",
+  "cardType": "VIRTUAL",
   "panLastFour": "4242",
   "accountId": "RVVNV0VVUgBhM2Y1ZDhjMi02ZTFiLTRmOWEtOGM3ZC0yYjRlNmY4YTFjM2Q",
   "holderId": "0d1e2f3a-4b5c-4d6e-8f7a-9b0c1d2e3f4a",
@@ -3801,6 +4265,67 @@ function EuWebhookEvents() {
             ]}
           />
         </div>
+      </div>
+
+      <Separator />
+
+      {/* Card Delivery */}
+      <div id="card-delivery" className="space-y-4">
+        <h2 className="text-2xl font-semibold">Card Delivery</h2>
+        <p className="text-muted-foreground leading-relaxed">
+          Fired for every delivery event Spendbase processes for a physical card, from the order (
+          <code className={code}>PENDING</code>) to the final <code className={code}>DELIVERED</code>,{" "}
+          <code className={code}>FAILED</code> or <code className={code}>RETURNED</code>. The same{" "}
+          <code className={code}>deliveryStatus</code> can arrive more than once, e.g. for two transit scans. Not sent
+          for virtual cards. The payload has no tracking number, carrier or expected delivery date.
+        </p>
+        <Note warning>
+          <p>
+            Delivery events can arrive late, more than once and out of order. Drop events whose{" "}
+            <code className={code}>eventId</code> you have already processed, order the rest by{" "}
+            <code className={code}>eventTime</code>, and before acting on a status, check{" "}
+            <code className={code}>deliveryStatus</code> on the card with{" "}
+            <RegionLink href="/docs/cards#get-card">Get card</RegionLink>. A missed event is not resent; the card
+            always has the latest status.
+          </p>
+        </Note>
+        <WebhookHeaders group="Card" type="CardDelivery" />
+        <ResponseBlock status="Payload">{`{
+  cardId: string;                // Spendbase card ID
+  cardType: string;              // always "PHYSICAL"
+  deliveryStatus: string;        // status after this event; see values below
+  previousStatus: string | null; // status before this event; null on the card's first delivery event
+  holderId: string | null;       // cardholder record ID, as in card lifecycle events
+  accountId: string | null;      // ledger account ID of the card's account
+  panLastFour: string | null;
+  eventTime: string | null;      // when the delivery event happened; UTC RFC 3339; null if unknown
+  timestamp: string;             // when the webhook was created; UTC RFC 3339
+  eventId: string;               // unique per event, same on every redelivery; see Delivery
+}`}</ResponseBlock>
+        <div className="rounded-lg border border-border bg-card p-4">
+          <EnumValues
+            name="deliveryStatus / previousStatus"
+            values={[
+              ["PENDING", "Ordered, not shipped yet."],
+              ["IN_TRANSIT", "On its way to the delivery address."],
+              ["DELIVERED", "Delivered to the cardholder. The original PIN can now be read with Get card details or Get card frame."],
+              ["FAILED", "Delivery failed. Terminate the card and order a new one."],
+              ["RETURNED", "Returned to the sender. Terminate the card and order a new one."],
+            ]}
+          />
+        </div>
+        <ResponseBlock status="Example">{`{
+  "cardId": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+  "cardType": "PHYSICAL",
+  "deliveryStatus": "DELIVERED",
+  "previousStatus": "IN_TRANSIT",
+  "holderId": "0d1e2f3a-4b5c-4d6e-8f7a-9b0c1d2e3f4a",
+  "accountId": "RVVNV0VVUgBhM2Y1ZDhjMi02ZTFiLTRmOWEtOGM3ZC0yYjRlNmY4YTFjM2Q",
+  "panLastFour": "4242",
+  "eventTime": "2026-12-03T09:15:00Z",
+  "timestamp": "2026-12-03T09:15:04Z",
+  "eventId": "2b7d4c1e-9a3f-5e6d-8c7b-1a2b3c4d5e6f"
+}`}</ResponseBlock>
       </div>
 
       <Separator />

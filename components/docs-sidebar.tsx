@@ -27,6 +27,7 @@ export const DOCS_SECTIONS: { title: string; path: string; items: DocsItem[] }[]
     path: "/docs/quick-start",
     items: [
       { label: "Issue a Card", id: "issue-a-card" },
+      { label: "Order a Physical Card", id: "order-a-physical-card", region: "eu" },
       { label: "Tokenize a Card", id: "tokenize-a-card", region: "eu" },
     ],
   },
@@ -103,6 +104,7 @@ export const DOCS_SECTIONS: { title: string; path: string; items: DocsItem[] }[]
       { label: "Card OTP", id: "card-otp", region: "eu" },
       { label: "Card OTP Failed", id: "card-otp-failed", region: "eu" },
       { label: "Card Token", id: "card-token", region: "eu" },
+      { label: "Card Delivery", id: "card-delivery", region: "eu" },
       { label: "Card Decline", id: "card-decline" },
       { label: "Card Reversal", id: "card-reversal" },
       { label: "Card Refund", id: "card-refund" },
@@ -128,6 +130,7 @@ export const DOCS_SECTIONS: { title: string; path: string; items: DocsItem[] }[]
     path: "/docs/versioning",
     items: [
       { label: "Release Notes", id: "release-notes" },
+      { label: "2026-11-27 (EU)", id: "2026-11-27", region: "eu" },
       { label: "2026-11-26 (EU)", id: "2026-11-26", region: "eu" },
       { label: "2026-11-18 (EU)", id: "2026-11-18", region: "eu" },
       { label: "2026-11-16 (EU)", id: "2026-11-16", region: "eu" },

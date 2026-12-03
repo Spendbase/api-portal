@@ -213,6 +213,27 @@ const EXAMPLES: { title: string; section: Section; code: string; region?: Region
   $BASE_URL/cards/card`,
   },
   {
+    // EU: only the exact upper-case PHYSICAL orders a physical card; anything else issues a virtual one
+    title: "Create Physical Card",
+    section: "cards",
+    region: "eu",
+    code: `curl -X POST --cert client.crt --key client.key \\
+  -H "X-Api-Key: $API_KEY" \\
+  -H "X-Signature: $SIGNATURE" \\
+  -H "X-Timestamp: $TIMESTAMP" \\
+  -H "X-Nonce: $NONCE" \\
+  -H "Content-Type: application/json" \\
+  -d '{"accountId": "$ACCOUNT_ID",
+       "cardName": "Office Card",
+       "spendbaseUserId": "$CARDHOLDER_ID",
+       "cardType": "PHYSICAL",
+       "delivery": {"addressLine1": "221B Baker Street",
+                    "city": "London",
+                    "zipcode": "NW1 6XE",
+                    "countryIsoCode": "GB"}}' \\
+  $BASE_URL/cards/card`,
+  },
+  {
     // US: the cardholder is identified by the email the Spendbase account was created with
     title: "Create Card",
     section: "cards",
@@ -242,6 +263,22 @@ const EXAMPLES: { title: string; section: Section; code: string; region?: Region
   {
     title: "Get All Cards",
     section: "cards",
+    region: "eu",
+    code: `curl --cert client.crt --key client.key \\
+  -H "X-Api-Key: $API_KEY" \\
+  -H "X-Signature: $SIGNATURE" \\
+  -H "X-Timestamp: $TIMESTAMP" \\
+  -H "X-Nonce: $NONCE" \\
+  -G \\
+  -d "cursor=$CURSOR" \\
+  -d "limit=20" \\
+  -d "cardType=PHYSICAL" \\
+  $BASE_URL/cards/cards`,
+  },
+  {
+    title: "Get All Cards",
+    section: "cards",
+    region: "us",
     code: `curl --cert client.crt --key client.key \\
   -H "X-Api-Key: $API_KEY" \\
   -H "X-Signature: $SIGNATURE" \\
@@ -255,6 +292,22 @@ const EXAMPLES: { title: string; section: Section; code: string; region?: Region
   {
     title: "Get Account Cards",
     section: "cards",
+    region: "eu",
+    code: `curl --cert client.crt --key client.key \\
+  -H "X-Api-Key: $API_KEY" \\
+  -H "X-Signature: $SIGNATURE" \\
+  -H "X-Timestamp: $TIMESTAMP" \\
+  -H "X-Nonce: $NONCE" \\
+  -G \\
+  -d "cursor=$CURSOR" \\
+  -d "limit=20" \\
+  -d "cardType=PHYSICAL" \\
+  $BASE_URL/cards/account-cards/$LEDGER_ACCOUNT_ID`,
+  },
+  {
+    title: "Get Account Cards",
+    section: "cards",
+    region: "us",
     code: `curl --cert client.crt --key client.key \\
   -H "X-Api-Key: $API_KEY" \\
   -H "X-Signature: $SIGNATURE" \\
@@ -290,6 +343,18 @@ curl --cert client.crt --key client.key \\
   {
     title: "Lock Card",
     section: "cards",
+    region: "eu",
+    code: `curl -X PUT --cert client.crt --key client.key \\
+  -H "X-Api-Key: $API_KEY" \\
+  -H "X-Signature: $SIGNATURE" \\
+  -H "X-Timestamp: $TIMESTAMP" \\
+  -H "X-Nonce: $NONCE" \\
+  $BASE_URL/cards/lock-card/$CARD_ID`,
+  },
+  {
+    title: "Lock Card",
+    section: "cards",
+    region: "us",
     code: `curl -X PUT --cert client.crt --key client.key \\
   -H "X-Api-Key: $API_KEY" \\
   -H "X-Signature: $SIGNATURE" \\
@@ -300,6 +365,18 @@ curl --cert client.crt --key client.key \\
   {
     title: "Unlock Card",
     section: "cards",
+    region: "eu",
+    code: `curl -X PUT --cert client.crt --key client.key \\
+  -H "X-Api-Key: $API_KEY" \\
+  -H "X-Signature: $SIGNATURE" \\
+  -H "X-Timestamp: $TIMESTAMP" \\
+  -H "X-Nonce: $NONCE" \\
+  $BASE_URL/cards/unlock-card/$CARD_ID`,
+  },
+  {
+    title: "Unlock Card",
+    section: "cards",
+    region: "us",
     code: `curl -X PUT --cert client.crt --key client.key \\
   -H "X-Api-Key: $API_KEY" \\
   -H "X-Signature: $SIGNATURE" \\
@@ -310,6 +387,18 @@ curl --cert client.crt --key client.key \\
   {
     title: "Terminate Card",
     section: "cards",
+    region: "eu",
+    code: `curl -X PUT --cert client.crt --key client.key \\
+  -H "X-Api-Key: $API_KEY" \\
+  -H "X-Signature: $SIGNATURE" \\
+  -H "X-Timestamp: $TIMESTAMP" \\
+  -H "X-Nonce: $NONCE" \\
+  $BASE_URL/cards/terminate-card/$CARD_ID`,
+  },
+  {
+    title: "Terminate Card",
+    section: "cards",
+    region: "us",
     code: `curl -X PUT --cert client.crt --key client.key \\
   -H "X-Api-Key: $API_KEY" \\
   -H "X-Signature: $SIGNATURE" \\
@@ -320,6 +409,20 @@ curl --cert client.crt --key client.key \\
   {
     title: "Set Card Limit",
     section: "cards",
+    region: "eu",
+    code: `curl -X PUT --cert client.crt --key client.key \\
+  -H "X-Api-Key: $API_KEY" \\
+  -H "X-Signature: $SIGNATURE" \\
+  -H "X-Timestamp: $TIMESTAMP" \\
+  -H "X-Nonce: $NONCE" \\
+  -H "Content-Type: application/json" \\
+  -d '{"amount": 1000, "type": "DAILY"}' \\
+  $BASE_URL/cards/set-card-limit/$CARD_ID`,
+  },
+  {
+    title: "Set Card Limit",
+    section: "cards",
+    region: "us",
     code: `curl -X PUT --cert client.crt --key client.key \\
   -H "X-Api-Key: $API_KEY" \\
   -H "X-Signature: $SIGNATURE" \\
