@@ -3814,8 +3814,10 @@ function EuWebhookEvents() {
           </li>
           <li>
             Respond with any status below <code className={code}>400</code> within 5 seconds. Timeouts, network errors
-            and <code className={code}>4xx</code>/<code className={code}>5xx</code> responses are retried up to 5 times
-            with exponential backoff (1s up to 30s).
+            and <code className={code}>4xx</code>/<code className={code}>5xx</code> responses are retried up to 10
+            times. The wait before a retry starts at 10 seconds, doubles after each retry and is capped at 1 hour, so
+            the last retry comes at most about 2.4 hours after the first attempt. After that the event is not sent
+            again.
           </li>
           <li>
             Delivery is at-least-once, so the same event can arrive more than once. Every payload carries an{" "}
@@ -5016,8 +5018,10 @@ function UsWebhookEvents() {
           </li>
           <li>
             Respond with any status below <code className={code}>400</code> within 5 seconds. Timeouts, network errors
-            and <code className={code}>4xx</code>/<code className={code}>5xx</code> responses are retried up to 5 times
-            with exponential backoff (1s up to 30s).
+            and <code className={code}>4xx</code>/<code className={code}>5xx</code> responses are retried up to 10
+            times. The wait before a retry starts at 10 seconds, doubles after each retry and is capped at 1 hour, so
+            the last retry comes at most about 2.4 hours after the first attempt. After that the event is not sent
+            again.
           </li>
           <li>
             Delivery is at-least-once: the same event can reach you more than once, from our retries or from the bank
